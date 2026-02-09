@@ -1,11 +1,10 @@
-import { eq } from "drizzle-orm";
+import { eq, and, desc, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users } from "../drizzle/schema";
+import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
 
-// Lazily create the drizzle instance so local tooling can run without a DB.
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
@@ -35,7 +34,7 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     };
     const updateSet: Record<string, unknown> = {};
 
-    const textFields = ["name", "email", "loginMethod"] as const;
+    const textFields = ["name", "email", "loginMethod", "phoneNumber"] as const;
     type TextField = (typeof textFields)[number];
 
     const assignNullable = (field: TextField) => {
@@ -58,6 +57,10 @@ export async function upsertUser(user: InsertUser): Promise<void> {
     } else if (user.openId === ENV.ownerOpenId) {
       values.role = 'admin';
       updateSet.role = 'admin';
+    }
+    if (user.language !== undefined) {
+      values.language = user.language;
+      updateSet.language = user.language;
     }
 
     if (!values.lastSignedIn) {
@@ -89,4 +92,115 @@ export async function getUserByOpenId(openId: string) {
   return result.length > 0 ? result[0] : undefined;
 }
 
-// TODO: add feature queries here as your schema grows.
+// Products queries
+export async function getUserProducts(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(products).where(eq(products.userId, userId)).orderBy(desc(products.updatedAt));
+}
+
+export async function getProductById(productId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  
+  const result = await db.select().from(products).where(
+    and(eq(products.id, productId), eq(products.userId, userId))
+  ).limit(1);
+  
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createProduct(product: InsertProduct) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  const result = await db.insert(products).values(product);
+  return Number(result[0].insertId);
+}
+
+export async function updateProduct(productId: number, userId: number, updates: Partial<InsertProduct>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(products).set(updates).where(
+    and(eq(products.id, productId), eq(products.userId, userId))
+  );
+}
+
+export async function deleteProduct(productId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.delete(products).where(
+    and(eq(products.id, productId), eq(products.userId, userId))
+  );
+}
+
+// Stock movements queries
+export async function createStockMovement(movement: InsertStockMovement) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(stockMovements).values(movement);
+}
+
+export async function getUserStockMovements(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select({
+    id: stockMovements.id,
+    productId: stockMovements.productId,
+    productName: products.name,
+    type: stockMovements.type,
+    quantity: stockMovements.quantity,
+    reason: stockMovements.reason,
+    createdAt: stockMovements.createdAt,
+  })
+  .from(stockMovements)
+  .leftJoin(products, eq(stockMovements.productId, products.id))
+  .where(eq(stockMovements.userId, userId))
+  .orderBy(desc(stockMovements.createdAt))
+  .limit(limit);
+}
+
+// Notifications queries
+export async function createNotification(notification: InsertNotification) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.insert(notifications).values(notification);
+}
+
+export async function getUserNotifications(userId: number, unreadOnly: boolean = false) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  const conditions = unreadOnly 
+    ? and(eq(notifications.userId, userId), eq(notifications.isRead, 0))
+    : eq(notifications.userId, userId);
+  
+  return db.select().from(notifications).where(conditions).orderBy(desc(notifications.createdAt));
+}
+
+export async function markNotificationAsRead(notificationId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  
+  await db.update(notifications).set({ isRead: 1 }).where(
+    and(eq(notifications.id, notificationId), eq(notifications.userId, userId))
+  );
+}
+
+export async function getProductsNeedingAlert(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  
+  return db.select().from(products).where(
+    and(
+      eq(products.userId, userId),
+      sql`${products.quantity} <= ${products.alertThreshold}`
+    )
+  );
+}

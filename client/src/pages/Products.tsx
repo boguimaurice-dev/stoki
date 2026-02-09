@@ -1,0 +1,211 @@
+import { useState } from "react";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Plus, Minus, Search, Edit, Trash2 } from "lucide-react";
+import { Link, useLocation } from "wouter";
+import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+export default function Products() {
+  const { t } = useLanguage();
+  const [, setLocation] = useLocation();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [deleteId, setDeleteId] = useState<number | null>(null);
+
+  const { data: products, isLoading } = trpc.products.list.useQuery();
+  const adjustStockMutation = trpc.products.adjustStock.useMutation();
+  const deleteProductMutation = trpc.products.delete.useMutation();
+  const utils = trpc.useUtils();
+
+  const filteredProducts = products?.filter((p) =>
+    p.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
+
+  const handleQuickAdjust = async (productId: number, adjustment: number) => {
+    try {
+      await adjustStockMutation.mutateAsync({
+        id: productId,
+        adjustment,
+      });
+      utils.products.list.invalidate();
+      toast.success(t("stockAdjusted"));
+    } catch (error) {
+      toast.error(t("error"));
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!deleteId) return;
+    
+    try {
+      await deleteProductMutation.mutateAsync({ id: deleteId });
+      utils.products.list.invalidate();
+      utils.products.getDashboard.invalidate();
+      toast.success(t("productDeleted"));
+      setDeleteId(null);
+    } catch (error) {
+      toast.error(t("error"));
+    }
+  };
+
+  const getStockStatus = (quantity: number, threshold: number) => {
+    if (quantity === 0) return { label: t("outOfStock"), color: "bg-red-100 text-red-800 border-red-200" };
+    if (quantity <= threshold) return { label: t("lowStock"), color: "bg-orange-100 text-orange-800 border-orange-200" };
+    return { label: t("available"), color: "bg-green-100 text-green-800 border-green-200" };
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="container py-6 space-y-6 max-w-2xl">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold">{t("products")}</h1>
+        <Link href="/products/new">
+          <Button size="lg">
+            <Plus className="w-5 h-5 mr-2" />
+            {t("add")}
+          </Button>
+        </Link>
+      </div>
+
+      {/* Search */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+        <Input
+          placeholder={t("search")}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10 h-12 text-base"
+        />
+      </div>
+
+      {/* Products List */}
+      <div className="space-y-3">
+        {filteredProducts?.length === 0 ? (
+          <Card>
+            <CardContent className="py-12 text-center">
+              <p className="text-muted-foreground">{t("noProducts")}</p>
+              <Link href="/products/new">
+                <Button className="mt-4">
+                  <Plus className="w-4 h-4 mr-2" />
+                  {t("addProduct")}
+                </Button>
+              </Link>
+            </CardContent>
+          </Card>
+        ) : (
+          filteredProducts?.map((product) => {
+            const status = getStockStatus(product.quantity, product.alertThreshold);
+            return (
+              <Card key={product.id}>
+                <CardContent className="p-4">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-lg">{product.name}</h3>
+                      <Badge className={status.color}>{status.label}</Badge>
+                    </div>
+                    <div className="flex gap-2">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setLocation(`/products/${product.id}/edit`)}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setDeleteId(product.id)}
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-sm mb-3">
+                    <div>
+                      <span className="text-muted-foreground">{t("quantity")}:</span>{" "}
+                      <span className="font-medium">{product.quantity}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">{t("alertThreshold")}:</span>{" "}
+                      <span className="font-medium">{product.alertThreshold}</span>
+                    </div>
+                    {product.purchasePrice && (
+                      <div>
+                        <span className="text-muted-foreground">{t("purchasePrice")}:</span>{" "}
+                        <span className="font-medium">{product.purchasePrice}</span>
+                      </div>
+                    )}
+                    {product.salePrice && (
+                      <div>
+                        <span className="text-muted-foreground">{t("salePrice")}:</span>{" "}
+                        <span className="font-medium">{product.salePrice}</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => handleQuickAdjust(product.id, -1)}
+                      disabled={product.quantity === 0}
+                    >
+                      <Minus className="w-4 h-4 mr-2" />
+                      -1
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="flex-1"
+                      onClick={() => handleQuickAdjust(product.id, 1)}
+                    >
+                      <Plus className="w-4 h-4 mr-2" />
+                      +1
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })
+        )}
+      </div>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("deleteProduct")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("confirmDelete")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground">
+              {t("delete")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

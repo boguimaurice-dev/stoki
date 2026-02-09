@@ -1,10 +1,12 @@
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, router } from "./_core/trpc";
+import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
+import { z } from "zod";
+import * as db from "./db";
+import { TRPCError } from "@trpc/server";
 
 export const appRouter = router({
-    // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),
@@ -15,14 +17,167 @@ export const appRouter = router({
         success: true,
       } as const;
     }),
+    updateLanguage: protectedProcedure
+      .input(z.object({ language: z.enum(["fr", "en"]) }))
+      .mutation(async ({ ctx, input }) => {
+        await db.upsertUser({
+          openId: ctx.user.openId,
+          language: input.language,
+        });
+        return { success: true };
+      }),
   }),
 
-  // TODO: add feature routers here, e.g.
-  // todo: router({
-  //   list: protectedProcedure.query(({ ctx }) =>
-  //     db.getUserTodos(ctx.user.id)
-  //   ),
-  // }),
+  products: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getUserProducts(ctx.user.id);
+    }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const product = await db.getProductById(input.id, ctx.user.id);
+        if (!product) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
+        }
+        return product;
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        quantity: z.number().int().min(0).default(0),
+        alertThreshold: z.number().int().min(0).default(5),
+        purchasePrice: z.string().optional(),
+        salePrice: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const productId = await db.createProduct({
+          userId: ctx.user.id,
+          ...input,
+        });
+
+        // Create initial stock movement if quantity > 0
+        if (input.quantity > 0) {
+          await db.createStockMovement({
+            productId,
+            userId: ctx.user.id,
+            type: "IN",
+            quantity: input.quantity,
+            reason: "Initial stock",
+          });
+        }
+
+        return { id: productId };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().min(1).max(255).optional(),
+        alertThreshold: z.number().int().min(0).optional(),
+        purchasePrice: z.string().optional(),
+        salePrice: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { id, ...updates } = input;
+        await db.updateProduct(id, ctx.user.id, updates);
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteProduct(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    adjustStock: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        adjustment: z.number().int(),
+        reason: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const product = await db.getProductById(input.id, ctx.user.id);
+        if (!product) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "Product not found" });
+        }
+
+        const newQuantity = Math.max(0, product.quantity + input.adjustment);
+        await db.updateProduct(input.id, ctx.user.id, { quantity: newQuantity });
+
+        // Record stock movement
+        await db.createStockMovement({
+          productId: input.id,
+          userId: ctx.user.id,
+          type: input.adjustment > 0 ? "IN" : "OUT",
+          quantity: Math.abs(input.adjustment),
+          reason: input.reason,
+        });
+
+        // Check if alert should be created
+        if (newQuantity <= product.alertThreshold) {
+          const type = newQuantity === 0 ? "OUT_OF_STOCK" : "LOW_STOCK";
+          const message = newQuantity === 0
+            ? `Le produit "${product.name}" est en rupture de stock`
+            : `Le stock de "${product.name}" est bas (${newQuantity} restants)`;
+
+          await db.createNotification({
+            userId: ctx.user.id,
+            productId: input.id,
+            type,
+            message,
+            isRead: 0,
+          });
+        }
+
+        return { success: true, newQuantity };
+      }),
+
+    getDashboard: protectedProcedure.query(async ({ ctx }) => {
+      const allProducts = await db.getUserProducts(ctx.user.id);
+
+      const outOfStock = allProducts.filter(p => p.quantity === 0);
+      const lowStock = allProducts.filter(p => p.quantity > 0 && p.quantity <= p.alertThreshold);
+      const available = allProducts.filter(p => p.quantity > p.alertThreshold);
+
+      return {
+        outOfStock,
+        lowStock,
+        available,
+        totalAlerts: outOfStock.length + lowStock.length,
+      };
+    }),
+  }),
+
+  stockMovements: router({
+    list: protectedProcedure
+      .input(z.object({ limit: z.number().int().min(1).max(100).default(50) }).optional())
+      .query(async ({ ctx, input }) => {
+        return db.getUserStockMovements(ctx.user.id, input?.limit);
+      }),
+  }),
+
+  notifications: router({
+    list: protectedProcedure
+      .input(z.object({ unreadOnly: z.boolean().default(false) }).optional())
+      .query(async ({ ctx, input }) => {
+        return db.getUserNotifications(ctx.user.id, input?.unreadOnly);
+      }),
+
+    markAsRead: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.markNotificationAsRead(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    getUnreadCount: protectedProcedure.query(async ({ ctx }) => {
+      const unread = await db.getUserNotifications(ctx.user.id, true);
+      return { count: unread.length };
+    }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;

@@ -43,7 +43,7 @@
 }
 
 :root {
-  --primary: var(--color-blue-700);
+  --primary: var(--color-blue-600);
   --primary-foreground: var(--color-blue-50);
   --sidebar-primary: var(--color-blue-600);
   --sidebar-primary-foreground: var(--color-blue-50);
@@ -52,7 +52,15 @@
   --chart-3: var(--color-blue-600);
   --chart-4: var(--color-blue-700);
   --chart-5: var(--color-blue-800);
-  --radius: 0.65rem;
+  --radius: 0.75rem;
+  
+  /* STOKI custom colors for stock status */
+  --success: var(--color-green-600);
+  --success-foreground: var(--color-green-50);
+  --warning: var(--color-orange-500);
+  --warning-foreground: var(--color-orange-50);
+  --danger: var(--color-red-600);
+  --danger-foreground: var(--color-red-50);
   --background: oklch(1 0 0);
   --foreground: oklch(0.235 0.015 65);
   --card: oklch(1 0 0);
@@ -119,6 +127,25 @@
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+  
+  /* Mobile-first typography - larger for touch */
+  h1 {
+    @apply text-3xl font-bold tracking-tight;
+  }
+
+  h2 {
+    @apply text-2xl font-semibold tracking-tight;
+  }
+
+  h3 {
+    @apply text-xl font-semibold;
+  }
+  
+  /* Touch-friendly minimum sizes */
+  button {
+    @apply min-h-[44px];
   }
   button:not(:disabled),
   [role="button"]:not([aria-disabled="true"]),

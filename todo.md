@@ -1,0 +1,34 @@
+# STOKI - Liste des Fonctionnalités
+
+## Phase 1 - MVP
+
+### Backend & Base de Données
+- [x] Schéma de base de données (produits, mouvements de stock, notifications)
+- [x] API d'authentification par téléphone avec OTP SMS
+- [x] API CRUD pour les produits
+- [x] API pour les mouvements de stock
+- [x] Système d'alertes automatiques de rupture de stock
+- [x] API pour l'historique des mouvements
+
+### Frontend
+- [x] Design système mobile-first (couleurs, typographie, composants)
+- [x] Page d'authentification (connexion par téléphone + OTP)
+- [x] Tableau de bord avec code couleur (🔴🟠🟢)
+- [x] Liste des produits avec filtres
+- [x] Formulaire d'ajout/modification de produit
+- [x] Boutons +/- pour ajustement rapide du stock
+- [x] Page d'historique des mouvements
+- [x] Sélecteur de langue (français/anglais)
+- [x] Système de notifications in-app
+
+### PWA & Optimisations
+- [x] Configuration PWA (manifest, service worker)
+- [x] Fonctionnalité hors ligne
+- [x] Optimisation mobile (touch, grandes icônes)
+- [ ] Tests sur Android
+
+### Déploiement
+- [x] Configuration des variables d'environnement
+- [x] Tests finaux
+- [ ] Premier checkpoint
+- [ ] Documentation utilisateur
