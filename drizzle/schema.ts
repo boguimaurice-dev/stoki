@@ -1,4 +1,4 @@
-import { decimal, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { boolean, decimal, int, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 /**
  * Core user table backing auth flow.
@@ -70,3 +70,57 @@ export const notifications = mysqlTable("notifications", {
 
 export type Notification = typeof notifications.$inferSelect;
 export type InsertNotification = typeof notifications.$inferInsert;
+
+/**
+ * Suppliers table - fournisseurs des produits
+ */
+export const suppliers = mysqlTable("suppliers", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  phone: varchar("phone", { length: 30 }),
+  email: varchar("email", { length: 320 }),
+  address: text("address"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Supplier = typeof suppliers.$inferSelect;
+export type InsertSupplier = typeof suppliers.$inferInsert;
+
+/**
+ * ProductSuppliers table - liaison many-to-many entre produits et fournisseurs
+ */
+export const productSuppliers = mysqlTable("productSuppliers", {
+  id: int("id").autoincrement().primaryKey(),
+  productId: int("productId").notNull(),
+  supplierId: int("supplierId").notNull(),
+  userId: int("userId").notNull(),
+  unitCost: decimal("unitCost", { precision: 10, scale: 2 }),
+  leadTimeDays: int("leadTimeDays").default(0),
+  isPreferred: int("isPreferred").notNull().default(0),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type ProductSupplier = typeof productSuppliers.$inferSelect;
+export type InsertProductSupplier = typeof productSuppliers.$inferInsert;
+
+/**
+ * Subscriptions table - abonnements Paystack
+ */
+export const subscriptions = mysqlTable("subscriptions", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull().unique(),
+  plan: mysqlEnum("plan", ["trial", "monthly", "quarterly"]).notNull().default("trial"),
+  status: mysqlEnum("status", ["active", "expired", "cancelled", "pending"]).notNull().default("pending"),
+  paystackRef: varchar("paystackRef", { length: 255 }),
+  paystackCustomerCode: varchar("paystackCustomerCode", { length: 255 }),
+  startDate: timestamp("startDate"),
+  endDate: timestamp("endDate"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+
+export type Subscription = typeof subscriptions.$inferSelect;
+export type InsertSubscription = typeof subscriptions.$inferInsert;

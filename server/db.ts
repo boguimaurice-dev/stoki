@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification } from "../drizzle/schema";
+import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -264,5 +264,132 @@ export async function getProductForecasts(userId: number) {
       totalOutLast30Days: totalOut30,
       daysRemaining,
     };
+  });
+}
+
+// ─── Suppliers helpers ────────────────────────────────────────────────────────
+
+export async function getUserSuppliers(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(suppliers).where(eq(suppliers.userId, userId)).orderBy(desc(suppliers.createdAt));
+}
+
+export async function getSupplierById(supplierId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(suppliers).where(
+    and(eq(suppliers.id, supplierId), eq(suppliers.userId, userId))
+  ).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function createSupplier(supplier: InsertSupplier) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(suppliers).values(supplier);
+  return Number(result[0].insertId);
+}
+
+export async function updateSupplier(supplierId: number, userId: number, updates: Partial<InsertSupplier>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(suppliers).set(updates).where(
+    and(eq(suppliers.id, supplierId), eq(suppliers.userId, userId))
+  );
+}
+
+export async function deleteSupplier(supplierId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  // Supprimer d'abord les liaisons produit-fournisseur
+  await db.delete(productSuppliers).where(
+    and(eq(productSuppliers.supplierId, supplierId), eq(productSuppliers.userId, userId))
+  );
+  await db.delete(suppliers).where(
+    and(eq(suppliers.id, supplierId), eq(suppliers.userId, userId))
+  );
+}
+
+// ─── ProductSuppliers helpers ─────────────────────────────────────────────────
+
+export async function getProductSuppliers(productId: number, userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select({
+    id: productSuppliers.id,
+    productId: productSuppliers.productId,
+    supplierId: productSuppliers.supplierId,
+    supplierName: suppliers.name,
+    supplierPhone: suppliers.phone,
+    supplierEmail: suppliers.email,
+    unitCost: productSuppliers.unitCost,
+    leadTimeDays: productSuppliers.leadTimeDays,
+    isPreferred: productSuppliers.isPreferred,
+    createdAt: productSuppliers.createdAt,
+  })
+  .from(productSuppliers)
+  .leftJoin(suppliers, eq(productSuppliers.supplierId, suppliers.id))
+  .where(and(eq(productSuppliers.productId, productId), eq(productSuppliers.userId, userId)))
+  .orderBy(desc(productSuppliers.isPreferred), desc(productSuppliers.createdAt));
+}
+
+export async function addProductSupplier(link: InsertProductSupplier) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(productSuppliers).values(link);
+  return Number(result[0].insertId);
+}
+
+export async function updateProductSupplier(linkId: number, userId: number, updates: Partial<InsertProductSupplier>) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(productSuppliers).set(updates).where(
+    and(eq(productSuppliers.id, linkId), eq(productSuppliers.userId, userId))
+  );
+}
+
+export async function removeProductSupplier(linkId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.delete(productSuppliers).where(
+    and(eq(productSuppliers.id, linkId), eq(productSuppliers.userId, userId))
+  );
+}
+
+export async function setPreferredSupplier(linkId: number, productId: number, userId: number) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  // Retirer le statut préféré de tous les fournisseurs du produit
+  await db.update(productSuppliers).set({ isPreferred: 0 }).where(
+    and(eq(productSuppliers.productId, productId), eq(productSuppliers.userId, userId))
+  );
+  // Définir le nouveau fournisseur préféré
+  await db.update(productSuppliers).set({ isPreferred: 1 }).where(
+    and(eq(productSuppliers.id, linkId), eq(productSuppliers.userId, userId))
+  );
+}
+
+// ─── Subscriptions helpers ────────────────────────────────────────────────────
+
+export async function getUserSubscription(userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function upsertSubscription(sub: InsertSubscription) {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(subscriptions).values(sub).onDuplicateKeyUpdate({
+    set: {
+      plan: sub.plan,
+      status: sub.status,
+      paystackRef: sub.paystackRef,
+      paystackCustomerCode: sub.paystackCustomerCode,
+      startDate: sub.startDate,
+      endDate: sub.endDate,
+    },
   });
 }

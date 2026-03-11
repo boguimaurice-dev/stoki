@@ -111,3 +111,30 @@
 
 ### Bugs à corriger
 - [x] Bug : SQL update produit échoue sur /products/:id/edit (erreur "Failed query: update products") - Fix: conversion prix vides en null + ajout champ quantity dans la procédure update
+
+### Module Fournisseurs (Many-to-Many)
+- [x] Schéma DB : table `suppliers` (id, userId, name, phone, email, address, notes, createdAt)
+- [x] Schéma DB : table `productSuppliers` (productId, supplierId, leadTimeDays, unitCost, isPreferred)
+- [x] Migration DB : pnpm db:push
+- [x] Backend : CRUD complet pour les fournisseurs (list, getById, create, update, delete)
+- [x] Backend : liaison produit-fournisseur (addSupplier, removeSupplier, getProductSuppliers)
+- [x] Frontend : page Fournisseurs (liste + formulaire ajout/édition)
+- [x] Frontend : onglet Fournisseurs dans la fiche produit
+- [x] Frontend : badge "fournisseur préféré" sur les fiches produits
+- [x] Traductions i18n pour le module fournisseurs
+
+### Intégration Paystack
+- [x] Backend : procédure tRPC pour initialiser un paiement Paystack
+- [x] Backend : vérification paiement Paystack
+- [x] Backend : table `subscriptions` (userId, plan, status, paystackRef, startDate, endDate)
+- [x] Frontend : page Abonnement (plans mensuel/trimestriel, bouton payer)
+- [x] Frontend : redirection vers Paystack Checkout et retour après paiement
+- [x] Frontend : badge statut abonnement actif
+- [x] Traductions i18n pour les abonnements
+- [x] Tests unitaires Paystack (clé API validée)
+
+### Historique dans la Navigation Mobile
+- [x] Historique accessible via menu "Plus" dans MobileNav
+- [x] Fournisseurs accessibles via menu "Plus" dans MobileNav
+- [x] Abonnement accessible via menu "Plus" dans MobileNav
+- [x] Réorganisation navigation : Dashboard, Produits, IA, Inventaire, Notifications + menu Plus

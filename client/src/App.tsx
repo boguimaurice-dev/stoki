@@ -17,6 +17,8 @@ import Settings from "./pages/Settings";
 import OnboardingTutorial, { useOnboarding } from "./components/OnboardingTutorial";
 import AssistantIA from "./pages/AssistantIA";
 import InventaireRapide from "./pages/InventaireRapide";
+import Suppliers from "./pages/Suppliers";
+import Subscription from "./pages/Subscription";
 import { Loader2 } from "lucide-react";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -58,6 +60,8 @@ function AppContent() {
         <Route path="/settings" component={Settings} />
         <Route path="/assistant" component={AssistantIA} />
         <Route path="/inventaire" component={InventaireRapide} />
+        <Route path="/suppliers" component={Suppliers} />
+        <Route path="/subscription" component={Subscription} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

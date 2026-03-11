@@ -253,6 +253,238 @@ export const appRouter = router({
       return { count: unread.length };
     }),
   }),
+
+  // ─── Suppliers router ────────────────────────────────────────────────────────
+  suppliers: router({
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getUserSuppliers(ctx.user.id);
+    }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const supplier = await db.getSupplierById(input.id, ctx.user.id);
+        if (!supplier) throw new TRPCError({ code: "NOT_FOUND", message: "Supplier not found" });
+        return supplier;
+      }),
+
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1).max(255),
+        phone: z.string().max(30).optional(),
+        email: z.string().email().max(320).optional().or(z.literal("")),
+        address: z.string().optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { email, ...rest } = input;
+        const id = await db.createSupplier({
+          userId: ctx.user.id,
+          ...rest,
+          email: email && email.trim() !== "" ? email : null,
+        });
+        return { id };
+      }),
+
+    update: protectedProcedure
+      .input(z.object({
+        id: z.number(),
+        name: z.string().min(1).max(255).optional(),
+        phone: z.string().max(30).optional(),
+        email: z.string().email().max(320).optional().or(z.literal("")),
+        address: z.string().optional(),
+        notes: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { id, email, ...rest } = input;
+        await db.updateSupplier(id, ctx.user.id, {
+          ...rest,
+          email: email && email.trim() !== "" ? email : null,
+        });
+        return { success: true };
+      }),
+
+    delete: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.deleteSupplier(input.id, ctx.user.id);
+        return { success: true };
+      }),
+
+    // Liaisons produit-fournisseur
+    getProductSuppliers: protectedProcedure
+      .input(z.object({ productId: z.number() }))
+      .query(async ({ ctx, input }) => {
+        return db.getProductSuppliers(input.productId, ctx.user.id);
+      }),
+
+    addToProduct: protectedProcedure
+      .input(z.object({
+        productId: z.number(),
+        supplierId: z.number(),
+        unitCost: z.string().optional(),
+        leadTimeDays: z.number().int().min(0).default(0),
+        isPreferred: z.boolean().default(false),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { unitCost, isPreferred, ...rest } = input;
+        const id = await db.addProductSupplier({
+          ...rest,
+          userId: ctx.user.id,
+          unitCost: unitCost && unitCost.trim() !== "" ? unitCost : null,
+          isPreferred: isPreferred ? 1 : 0,
+        });
+        return { id };
+      }),
+
+    updateLink: protectedProcedure
+      .input(z.object({
+        linkId: z.number(),
+        unitCost: z.string().optional(),
+        leadTimeDays: z.number().int().min(0).optional(),
+        isPreferred: z.boolean().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const { linkId, unitCost, isPreferred, ...rest } = input;
+        await db.updateProductSupplier(linkId, ctx.user.id, {
+          ...rest,
+          unitCost: unitCost !== undefined ? (unitCost.trim() !== "" ? unitCost : null) : undefined,
+          isPreferred: isPreferred !== undefined ? (isPreferred ? 1 : 0) : undefined,
+        });
+        return { success: true };
+      }),
+
+    removeFromProduct: protectedProcedure
+      .input(z.object({ linkId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.removeProductSupplier(input.linkId, ctx.user.id);
+        return { success: true };
+      }),
+
+    setPreferred: protectedProcedure
+      .input(z.object({ linkId: z.number(), productId: z.number() }))
+      .mutation(async ({ ctx, input }) => {
+        await db.setPreferredSupplier(input.linkId, input.productId, ctx.user.id);
+        return { success: true };
+      }),
+  }),
+
+  // ─── Subscriptions router ─────────────────────────────────────────────────────
+  subscriptions: router({
+    getStatus: protectedProcedure.query(async ({ ctx }) => {
+      const sub = await db.getUserSubscription(ctx.user.id);
+      if (!sub) return { hasSubscription: false, status: "none", plan: null, endDate: null };
+      const now = new Date();
+      const isActive = sub.status === "active" && sub.endDate && sub.endDate > now;
+      return {
+        hasSubscription: true,
+        status: isActive ? "active" : sub.status,
+        plan: sub.plan,
+        endDate: sub.endDate,
+        paystackRef: sub.paystackRef,
+      };
+    }),
+
+    initializePayment: protectedProcedure
+      .input(z.object({
+        plan: z.enum(["monthly", "quarterly"]),
+        email: z.string().email(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const PLAN_AMOUNTS: Record<string, number> = {
+          monthly: 200000,    // 2 000 FCFA en kobo (Paystack utilise les centimes)
+          quarterly: 500000,  // 5 000 FCFA
+        };
+        const amount = PLAN_AMOUNTS[input.plan];
+        const reference = `stoki_${ctx.user.id}_${Date.now()}`;
+
+        // Initialiser la transaction Paystack
+        const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+        if (!paystackSecretKey) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Paystack not configured" });
+
+        const response = await fetch("https://api.paystack.co/transaction/initialize", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${paystackSecretKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            email: input.email,
+            amount,
+            reference,
+            currency: "XOF",
+            metadata: {
+              userId: ctx.user.id,
+              plan: input.plan,
+              custom_fields: [
+                { display_name: "Plan", variable_name: "plan", value: input.plan },
+              ],
+            },
+            callback_url: `${process.env.APP_URL || "https://stokimobile.manus.space"}/subscription/callback`,
+          }),
+        });
+
+        const data = await response.json() as { status: boolean; data?: { authorization_url: string; reference: string } };
+        if (!data.status || !data.data) {
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Failed to initialize Paystack payment" });
+        }
+
+        // Créer un abonnement en attente
+        await db.upsertSubscription({
+          userId: ctx.user.id,
+          plan: input.plan,
+          status: "pending",
+          paystackRef: reference,
+        });
+
+        return {
+          authorizationUrl: data.data.authorization_url,
+          reference: data.data.reference,
+        };
+      }),
+
+    verifyPayment: protectedProcedure
+      .input(z.object({ reference: z.string() }))
+      .mutation(async ({ ctx, input }) => {
+        const paystackSecretKey = process.env.PAYSTACK_SECRET_KEY;
+        if (!paystackSecretKey) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Paystack not configured" });
+
+        const response = await fetch(`https://api.paystack.co/transaction/verify/${input.reference}`, {
+          headers: { Authorization: `Bearer ${paystackSecretKey}` },
+        });
+
+        const data = await response.json() as {
+          status: boolean;
+          data?: {
+            status: string;
+            metadata?: { plan?: string; userId?: number };
+            customer?: { customer_code?: string };
+          };
+        };
+
+        if (!data.status || !data.data || data.data.status !== "success") {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Payment not successful" });
+        }
+
+        const plan = (data.data.metadata?.plan || "monthly") as "monthly" | "quarterly";
+        const now = new Date();
+        const endDate = new Date(now);
+        if (plan === "monthly") endDate.setMonth(endDate.getMonth() + 1);
+        else endDate.setMonth(endDate.getMonth() + 3);
+
+        await db.upsertSubscription({
+          userId: ctx.user.id,
+          plan,
+          status: "active",
+          paystackRef: input.reference,
+          paystackCustomerCode: data.data.customer?.customer_code,
+          startDate: now,
+          endDate,
+        });
+
+        return { success: true, plan, endDate };
+      }),
+  }),
 });
 
 export type AppRouter = typeof appRouter;
