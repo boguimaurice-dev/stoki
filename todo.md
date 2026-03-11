@@ -32,3 +32,12 @@
 - [x] Tests finaux
 - [ ] Premier checkpoint
 - [ ] Documentation utilisateur
+
+## Phase 1 - Améliorations
+
+### Onboarding & Tutoriel
+- [x] Composant OnboardingTutorial avec slides animées
+- [x] Persistance de l'état onboarding (localStorage)
+- [x] Intégration dans le flux de première connexion
+- [x] Bouton "Revoir le tutoriel" dans les Paramètres
+- [x] Tests unitaires pour la logique onboarding

@@ -4,13 +4,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LogOut, Globe } from "lucide-react";
+import { LogOut, Globe, PlayCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
+import { useOnboarding } from "@/components/OnboardingTutorial";
 
 export default function Settings() {
   const { t, language, setLanguage } = useLanguage();
   const { user, logout } = useAuth();
+  const { resetOnboarding } = useOnboarding();
 
   const handleLanguageChange = async (newLang: "fr" | "en") => {
     await setLanguage(newLang);
@@ -69,6 +71,24 @@ export default function Settings() {
               </SelectContent>
             </Select>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Replay Tutorial */}
+      <Card>
+        <CardContent className="p-4">
+          <Button
+            variant="outline"
+            className="w-full"
+            size="lg"
+            onClick={() => {
+              resetOnboarding();
+              window.location.href = "/";
+            }}
+          >
+            <PlayCircle className="w-5 h-5 mr-2" />
+            {t("onboardingReplay")}
+          </Button>
         </CardContent>
       </Card>
 
