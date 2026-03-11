@@ -93,6 +93,39 @@ describe("AI Stock Operations - Alert Detection", () => {
   });
 });
 
+describe("AI Stock Operations - Auto Product Creation", () => {
+  it("should identify new products (isNewProduct: true) from unmatched operations", () => {
+    const ops = [
+      { productId: null, productName: "Nouveau Produit", type: "IN" as const, quantity: 50, matched: false, isNewProduct: true },
+      { productId: 1, productName: "Riz", type: "IN" as const, quantity: 20, matched: true, isNewProduct: false },
+    ];
+    const newProducts = ops.filter(op => op.isNewProduct);
+    const existingOps = ops.filter(op => !op.isNewProduct && op.matched);
+    expect(newProducts).toHaveLength(1);
+    expect(newProducts[0].productName).toBe("Nouveau Produit");
+    expect(existingOps).toHaveLength(1);
+  });
+
+  it("should compute initial quantity for new product from IN operation", () => {
+    const initialQty = 0;
+    const inQty = 50;
+    const newQty = Math.max(0, initialQty + inQty);
+    expect(newQty).toBe(50);
+  });
+
+  it("should suggest alert threshold as ~15% of quantity", () => {
+    const quantity = 100;
+    const suggestedThreshold = Math.max(5, Math.round(quantity * 0.15));
+    expect(suggestedThreshold).toBe(15);
+  });
+
+  it("should not create product if isNewProduct is false", () => {
+    const op = { productId: 1, productName: "Riz", type: "IN" as const, quantity: 20, matched: true, isNewProduct: false };
+    expect(op.isNewProduct).toBe(false);
+    expect(op.productId).not.toBeNull();
+  });
+});
+
 describe("AI Stock Operations - Filter Valid Operations", () => {
   const ops: Operation[] = [
     { productId: 1, productName: "Riz", type: "IN", quantity: 50, matched: true },

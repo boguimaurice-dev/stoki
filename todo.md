@@ -53,3 +53,11 @@
 - [x] Traductions i18n pour les nouvelles fonctionnalités
 - [x] Intégration dans la navigation mobile (MobileNav)
 - [x] Tests unitaires pour la logique d'analyse IA
+
+### Création automatique de produits via import IA
+- [x] Backend : détecter les nouveaux produits non existants dans le fichier importé
+- [x] Backend : procédure tRPC pour créer les nouveaux produits en lot
+- [x] Frontend : section "Nouveaux produits à créer" dans la page AssistantIA
+- [x] Frontend : confirmation avant création des nouveaux produits
+- [x] Traductions i18n pour les nouvelles clés
+- [x] Tests unitaires pour la logique de création automatique

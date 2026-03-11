@@ -4,53 +4,68 @@ import { invokeLLM } from "../_core/llm";
 import * as db from "../db";
 import { TRPCError } from "@trpc/server";
 
-/**
- * Parses a natural language command to detect stock operations.
- * Returns a list of detected operations with product name, type (IN/OUT), and quantity.
- */
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+type DetectedOperation = {
+  productId: number | null;
+  productName: string;
+  type: "IN" | "OUT";
+  quantity: number;
+  matched: boolean;
+  source?: string;
+  // Fields for new products to be created
+  isNewProduct?: boolean;
+  suggestedPurchasePrice?: number | null;
+  suggestedSalePrice?: number | null;
+  suggestedAlertThreshold?: number;
+};
+
+// ─── Natural Language Parser ──────────────────────────────────────────────────
+
 async function parseNaturalCommand(
   command: string,
   userProducts: Array<{ id: number; name: string; quantity: number }>,
   language: string = "fr"
-): Promise<Array<{ productId: number | null; productName: string; type: "IN" | "OUT"; quantity: number; matched: boolean }>> {
-  const productList = userProducts.map(p => `- ID:${p.id} | "${p.name}" (stock actuel: ${p.quantity})`).join("\n");
+): Promise<DetectedOperation[]> {
+  const productList = userProducts.length > 0
+    ? userProducts.map(p => `- ID:${p.id} | "${p.name}" (stock actuel: ${p.quantity})`).join("\n")
+    : "(aucun produit encore)";
 
   const systemPrompt = language === "fr"
-    ? `Tu es un assistant de gestion de stock pour petits commerces africains. 
+    ? `Tu es un assistant de gestion de stock pour petits commerces africains.
 Tu analyses des commandes en langage naturel et tu identifies les mouvements de stock.
-Tu réponds UNIQUEMENT en JSON valide, sans texte supplémentaire.
+Tu réponds UNIQUEMENT en JSON valide.
 
-Produits disponibles dans le stock de l'utilisateur:
+Produits disponibles:
 ${productList}
 
 Règles:
 - "reçu", "acheté", "ajouté", "entré", "livré", "arrivé" → type: "IN"
 - "vendu", "sorti", "déduit", "utilisé", "consommé", "retiré" → type: "OUT"
-- Fais correspondre le nom du produit mentionné avec les produits existants (correspondance approximative tolérée)
-- Si le produit n'existe pas dans la liste, retourne matched: false et productId: null
-- Retourne un tableau JSON d'opérations`
+- Fais correspondre le nom du produit avec les produits existants (approximation tolérée)
+- Si le produit n'existe pas: matched: false, productId: null, isNewProduct: true
+- Si le produit existe: matched: true, productId: son ID`
     : `You are a stock management assistant for small African businesses.
 You analyze natural language commands and identify stock movements.
-You respond ONLY with valid JSON, no extra text.
+You respond ONLY with valid JSON.
 
-User's available products:
+Available products:
 ${productList}
 
 Rules:
 - "received", "bought", "added", "entered", "delivered", "arrived" → type: "IN"
 - "sold", "removed", "deducted", "used", "consumed", "withdrawn" → type: "OUT"
-- Match the mentioned product name with existing products (approximate matching allowed)
-- If product doesn't exist, return matched: false and productId: null
-- Return a JSON array of operations`;
-
-  const userMessage = language === "fr"
-    ? `Analyse cette commande et retourne les opérations de stock au format JSON:\n"${command}"\n\nFormat attendu: [{"productId": number|null, "productName": "string", "type": "IN"|"OUT", "quantity": number, "matched": boolean}]`
-    : `Analyze this command and return stock operations as JSON:\n"${command}"\n\nExpected format: [{"productId": number|null, "productName": "string", "type": "IN"|"OUT", "quantity": number, "matched": boolean}]`;
+- Match product name with existing products (approximate matching allowed)
+- If product doesn't exist: matched: false, productId: null, isNewProduct: true
+- If product exists: matched: true, productId: its ID`;
 
   const response = await invokeLLM({
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: userMessage },
+      {
+        role: "user",
+        content: `Analyse: "${command}"\n\nFormat: {"operations": [{"productId": number|null, "productName": "string", "type": "IN"|"OUT", "quantity": number, "matched": boolean, "isNewProduct": boolean, "suggestedPurchasePrice": number|null, "suggestedSalePrice": number|null, "suggestedAlertThreshold": number}]}`,
+      },
     ],
     response_format: {
       type: "json_schema",
@@ -70,8 +85,12 @@ Rules:
                   type: { type: "string", enum: ["IN", "OUT"] },
                   quantity: { type: "integer" },
                   matched: { type: "boolean" },
+                  isNewProduct: { type: "boolean" },
+                  suggestedPurchasePrice: { type: ["number", "null"] },
+                  suggestedSalePrice: { type: ["number", "null"] },
+                  suggestedAlertThreshold: { type: "integer" },
                 },
-                required: ["productId", "productName", "type", "quantity", "matched"],
+                required: ["productId", "productName", "type", "quantity", "matched", "isNewProduct", "suggestedPurchasePrice", "suggestedSalePrice", "suggestedAlertThreshold"],
                 additionalProperties: false,
               },
             },
@@ -91,37 +110,42 @@ Rules:
   return parsed.operations || [];
 }
 
-/**
- * Parses file content (CSV/Excel rows as text) to detect stock operations.
- */
+// ─── File Content Parser ──────────────────────────────────────────────────────
+
 async function parseFileContent(
   fileText: string,
   userProducts: Array<{ id: number; name: string; quantity: number }>,
   language: string = "fr"
-): Promise<Array<{ productId: number | null; productName: string; type: "IN" | "OUT"; quantity: number; matched: boolean; source?: string }>> {
-  const productList = userProducts.map(p => `- ID:${p.id} | "${p.name}" (stock actuel: ${p.quantity})`).join("\n");
+): Promise<DetectedOperation[]> {
+  const productList = userProducts.length > 0
+    ? userProducts.map(p => `- ID:${p.id} | "${p.name}" (stock actuel: ${p.quantity})`).join("\n")
+    : "(aucun produit encore)";
 
-  const systemPrompt = `Tu es un assistant de gestion de stock. 
+  const systemPrompt = `Tu es un assistant de gestion de stock.
 Tu analyses le contenu d'un fichier (facture, Excel, CSV) et tu identifies les mouvements de stock.
 Tu réponds UNIQUEMENT en JSON valide.
 
-Produits disponibles:
+Produits existants dans le stock:
 ${productList}
 
-Règles:
-- Colonne "entrée", "achat", "reçu", "qté reçue", "in", "received" → type: "IN"
-- Colonne "sortie", "vente", "vendu", "qté vendue", "out", "sold" → type: "OUT"
-- Si une ligne contient un produit avec une quantité positive dans une colonne "entrée" → IN
-- Si une ligne contient un produit avec une quantité positive dans une colonne "sortie" → OUT
-- Fais correspondre les noms de produits avec la liste disponible
-- Inclus la ligne source originale dans le champ "source"`;
+Règles d'analyse:
+- Colonnes "entrée", "achat", "reçu", "qté reçue", "in", "received", "qty in" → type: "IN"
+- Colonnes "sortie", "vente", "vendu", "qté vendue", "out", "sold", "qty out" → type: "OUT"
+- Si une ligne a une quantité positive dans une colonne "entrée" → IN
+- Si une ligne a une quantité positive dans une colonne "sortie" → OUT
+- Fais correspondre les noms de produits avec la liste existante (approximation tolérée)
+- Si le produit N'EXISTE PAS dans la liste: matched: false, productId: null, isNewProduct: true
+  → Propose un seuil d'alerte (suggestedAlertThreshold) basé sur la quantité (environ 10-20% de la quantité)
+  → Propose un prix d'achat/vente si les colonnes existent dans le fichier
+- Si le produit EXISTE: matched: true, productId: son ID, isNewProduct: false
+- Inclus la ligne source originale dans "source"`;
 
   const response = await invokeLLM({
     messages: [
       { role: "system", content: systemPrompt },
       {
         role: "user",
-        content: `Analyse ce contenu de fichier et retourne les opérations de stock:\n\n${fileText.substring(0, 8000)}\n\nFormat: {"operations": [{"productId": number|null, "productName": "string", "type": "IN"|"OUT", "quantity": number, "matched": boolean, "source": "string"}]}`,
+        content: `Analyse ce fichier et retourne toutes les opérations de stock (produits existants ET nouveaux):\n\n${fileText.substring(0, 8000)}\n\nFormat: {"operations": [{"productId": number|null, "productName": "string", "type": "IN"|"OUT", "quantity": number, "matched": boolean, "isNewProduct": boolean, "suggestedPurchasePrice": number|null, "suggestedSalePrice": number|null, "suggestedAlertThreshold": number, "source": "string"}]}`,
       },
     ],
     response_format: {
@@ -142,9 +166,13 @@ Règles:
                   type: { type: "string", enum: ["IN", "OUT"] },
                   quantity: { type: "integer" },
                   matched: { type: "boolean" },
+                  isNewProduct: { type: "boolean" },
+                  suggestedPurchasePrice: { type: ["number", "null"] },
+                  suggestedSalePrice: { type: ["number", "null"] },
+                  suggestedAlertThreshold: { type: "integer" },
                   source: { type: "string" },
                 },
-                required: ["productId", "productName", "type", "quantity", "matched", "source"],
+                required: ["productId", "productName", "type", "quantity", "matched", "isNewProduct", "suggestedPurchasePrice", "suggestedSalePrice", "suggestedAlertThreshold", "source"],
                 additionalProperties: false,
               },
             },
@@ -156,13 +184,15 @@ Règles:
     },
   });
 
-  const rawContent2 = response.choices?.[0]?.message?.content;
-  const content = typeof rawContent2 === "string" ? rawContent2 : null;
+  const rawContent = response.choices?.[0]?.message?.content;
+  const content = typeof rawContent === "string" ? rawContent : null;
   if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "LLM returned empty response" });
 
   const parsed = JSON.parse(content);
   return parsed.operations || [];
 }
+
+// ─── Router ───────────────────────────────────────────────────────────────────
 
 export const aiRouter = router({
   /**
@@ -181,35 +211,77 @@ export const aiRouter = router({
 
   /**
    * Apply confirmed stock operations from natural language or file import.
+   * Also creates new products if they don't exist yet.
    */
   applyOperations: protectedProcedure
     .input(z.object({
       operations: z.array(z.object({
-        productId: z.number(),
+        productId: z.number().nullable(),
+        productName: z.string(),
         type: z.enum(["IN", "OUT"]),
         quantity: z.number().int().positive(),
         reason: z.string().optional(),
+        // For new product creation
+        isNewProduct: z.boolean().optional().default(false),
+        suggestedPurchasePrice: z.number().nullable().optional(),
+        suggestedSalePrice: z.number().nullable().optional(),
+        suggestedAlertThreshold: z.number().int().optional().default(5),
       })),
       source: z.enum(["command", "file"]).default("command"),
     }))
     .mutation(async ({ ctx, input }) => {
-      const results: Array<{ productId: number; productName: string; newQuantity: number; success: boolean }> = [];
+      const results: Array<{
+        productId: number;
+        productName: string;
+        newQuantity: number;
+        success: boolean;
+        wasCreated: boolean;
+      }> = [];
 
       for (const op of input.operations) {
-        const product = await db.getProductById(op.productId, ctx.user.id);
+        let productId = op.productId;
+        let wasCreated = false;
+
+        // ── Create new product if it doesn't exist ──────────────────────────
+        if (op.isNewProduct && !productId) {
+          const newId = await db.createProduct({
+            userId: ctx.user.id,
+            name: op.productName,
+            quantity: 0, // will be set by the movement below
+            alertThreshold: op.suggestedAlertThreshold ?? 5,
+            purchasePrice: op.suggestedPurchasePrice
+              ? String(op.suggestedPurchasePrice)
+              : null,
+            salePrice: op.suggestedSalePrice
+              ? String(op.suggestedSalePrice)
+              : null,
+          });
+          productId = newId;
+          wasCreated = true;
+        }
+
+        if (!productId) continue;
+
+        const product = await db.getProductById(productId, ctx.user.id);
         if (!product) continue;
 
         const adjustment = op.type === "IN" ? op.quantity : -op.quantity;
         const newQuantity = Math.max(0, product.quantity + adjustment);
 
-        await db.updateProduct(op.productId, ctx.user.id, { quantity: newQuantity });
+        await db.updateProduct(productId, ctx.user.id, { quantity: newQuantity });
 
         await db.createStockMovement({
-          productId: op.productId,
+          productId,
           userId: ctx.user.id,
           type: op.type,
           quantity: op.quantity,
-          reason: op.reason || (input.source === "file" ? "Import fichier IA" : "Commande vocale/texte IA"),
+          reason: op.reason || (
+            wasCreated
+              ? "Nouveau produit créé via import IA"
+              : input.source === "file"
+              ? "Import fichier IA"
+              : "Commande vocale/texte IA"
+          ),
         });
 
         // Auto-alert if stock is low
@@ -220,21 +292,30 @@ export const aiRouter = router({
             : `⚠️ Stock bas : "${product.name}" (${newQuantity} restants)`;
           await db.createNotification({
             userId: ctx.user.id,
-            productId: op.productId,
+            productId,
             type: alertType,
             message,
             isRead: 0,
           });
         }
 
-        results.push({ productId: op.productId, productName: product.name, newQuantity, success: true });
+        results.push({
+          productId,
+          productName: product.name,
+          newQuantity,
+          success: true,
+          wasCreated,
+        });
       }
 
-      return { results, appliedCount: results.length };
+      const createdCount = results.filter(r => r.wasCreated).length;
+      const updatedCount = results.filter(r => !r.wasCreated).length;
+
+      return { results, appliedCount: results.length, createdCount, updatedCount };
     }),
 
   /**
-   * Analyze file content (CSV/Excel text) and return detected stock operations.
+   * Analyze file content (CSV/Excel text) and return detected stock operations + new products.
    */
   analyzeFile: protectedProcedure
     .input(z.object({
@@ -245,6 +326,15 @@ export const aiRouter = router({
     .mutation(async ({ ctx, input }) => {
       const userProducts = await db.getUserProducts(ctx.user.id);
       const operations = await parseFileContent(input.fileContent, userProducts, input.language);
-      return { operations, fileName: input.fileName };
+
+      const existingOps = operations.filter(op => !op.isNewProduct);
+      const newProductOps = operations.filter(op => op.isNewProduct);
+
+      return {
+        operations,
+        existingOps,
+        newProductOps,
+        fileName: input.fileName,
+      };
     }),
 });
