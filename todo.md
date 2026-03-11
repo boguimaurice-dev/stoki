@@ -108,3 +108,6 @@
 - [x] Frontend : génération fichier .xlsx côté client (nom, qté, unité, seuil, prix)
 - [x] Traductions i18n pour les nouvelles clés
 - [x] Tests unitaires pour la logique de prévision
+
+### Bugs à corriger
+- [x] Bug : SQL update produit échoue sur /products/:id/edit (erreur "Failed query: update products") - Fix: conversion prix vides en null + ajout champ quantity dans la procédure update

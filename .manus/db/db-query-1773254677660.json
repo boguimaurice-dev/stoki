@@ -1,0 +1,19 @@
+{
+  "query": "SELECT id, name, quantity, alertThreshold, unit, purchasePrice, salePrice FROM products WHERE id = 210009 LIMIT 1;",
+  "command": "mysql --batch --raw --column-names --default-character-set=utf8mb4 --host gateway02.us-east-1.prod.aws.tidbcloud.com --port 4000 --user 2gDXFQYRiL6mJkF.d1cb92207ff6 --database RzbtY3G6CPcE6F8VkYhWn3 --execute SELECT id, name, quantity, alertThreshold, unit, purchasePrice, salePrice FROM products WHERE id = 210009 LIMIT 1;",
+  "rows": [
+    {
+      "id": "210009",
+      "name": "PH BICAL 18/21",
+      "quantity": "35",
+      "alertThreshold": "4",
+      "unit": "pièce",
+      "purchasePrice": "920.00",
+      "salePrice": "NULL"
+    }
+  ],
+  "messages": [],
+  "stdout": "id\tname\tquantity\talertThreshold\tunit\tpurchasePrice\tsalePrice\n210009\tPH BICAL 18/21\t35\t4\tpièce\t920.00\tNULL\n",
+  "stderr": "",
+  "execution_time_ms": 53
+}

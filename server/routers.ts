@@ -54,9 +54,12 @@ export const appRouter = router({
         salePrice: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
+        const { purchasePrice, salePrice, ...rest } = input;
         const productId = await db.createProduct({
           userId: ctx.user.id,
-          ...input,
+          ...rest,
+          purchasePrice: purchasePrice && purchasePrice.trim() !== "" ? purchasePrice : null,
+          salePrice: salePrice && salePrice.trim() !== "" ? salePrice : null,
         });
 
         // Create initial stock movement if quantity > 0
@@ -77,13 +80,20 @@ export const appRouter = router({
       .input(z.object({
         id: z.number(),
         name: z.string().min(1).max(255).optional(),
+        quantity: z.number().int().min(0).optional(),
         alertThreshold: z.number().int().min(0).optional(),
         unit: z.string().max(50).optional(),
         purchasePrice: z.string().optional(),
         salePrice: z.string().optional(),
       }))
       .mutation(async ({ ctx, input }) => {
-        const { id, ...updates } = input;
+        const { id, purchasePrice, salePrice, ...rest } = input;
+        // Convertir les prix vides en null pour le type decimal de MySQL
+        const updates = {
+          ...rest,
+          purchasePrice: purchasePrice && purchasePrice.trim() !== "" ? purchasePrice : null,
+          salePrice: salePrice && salePrice.trim() !== "" ? salePrice : null,
+        };
         await db.updateProduct(id, ctx.user.id, updates);
         return { success: true };
       }),
