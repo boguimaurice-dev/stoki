@@ -315,6 +315,124 @@ export const aiRouter = router({
     }),
 
   /**
+   * Analyze an image (photo of invoice, delivery note, handwritten table)
+   * using vision LLM and return detected stock operations + new products.
+   */
+  analyzeImage: protectedProcedure
+    .input(z.object({
+      imageBase64: z.string().min(1), // base64 data URL (data:image/jpeg;base64,...)
+      language: z.enum(["fr", "en"]).default("fr"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const userProducts = await db.getUserProducts(ctx.user.id);
+      const productList = userProducts.length > 0
+        ? userProducts.map(p => `- ID:${p.id} | "${p.name}" (stock: ${p.quantity})`).join("\n")
+        : "(aucun produit encore)";
+
+      const systemPrompt = input.language === "fr"
+        ? `Tu es un assistant de gestion de stock pour petits commerces africains.
+Tu analyses une image (photo de facture, bon de livraison, tableau manuscrit, étiquette) et tu identifies les mouvements de stock.
+Tu réponds UNIQUEMENT en JSON valide.
+
+Produits existants dans le stock:
+${productList}
+
+Règles:
+- Cherche des noms de produits, quantités, et le sens du mouvement (entrée/sortie)
+- "reçu", "acheté", "livré", "entrée", "achat" → type: "IN"
+- "vendu", "sorti", "sortie", "vente" → type: "OUT"
+- Si le sens n'est pas clair, suppose "IN" (réception de marchandise)
+- Fais correspondre les noms avec les produits existants (approximation tolérée)
+- Si le produit N'EXISTE PAS: isNewProduct: true, matched: false, productId: null
+- Si le produit EXISTE: isNewProduct: false, matched: true, productId: son ID
+- Propose un seuil d'alerte pour les nouveaux produits (environ 10-20% de la quantité)
+- Inclus dans "source" le texte original lu sur l'image`
+        : `You are a stock management assistant for small African businesses.
+You analyze an image (photo of invoice, delivery note, handwritten table, label) and identify stock movements.
+You respond ONLY with valid JSON.
+
+Existing products in stock:
+${productList}
+
+Rules:
+- Look for product names, quantities, and movement direction (in/out)
+- "received", "bought", "delivered", "entry", "purchase" → type: "IN"
+- "sold", "removed", "exit", "sale" → type: "OUT"
+- If direction is unclear, assume "IN" (receiving goods)
+- Match names with existing products (approximate matching allowed)
+- If product DOESN'T EXIST: isNewProduct: true, matched: false, productId: null
+- If product EXISTS: isNewProduct: false, matched: true, productId: its ID
+- Suggest alert threshold for new products (about 10-20% of quantity)
+- Include in "source" the original text read from the image`;
+
+      const response = await invokeLLM({
+        messages: [
+          { role: "system", content: systemPrompt },
+          {
+            role: "user",
+            content: [
+              {
+                type: "text",
+                text: `Analyse cette image et retourne toutes les opérations de stock détectées.\n\nFormat: {"operations": [{"productId": number|null, "productName": "string", "type": "IN"|"OUT", "quantity": number, "matched": boolean, "isNewProduct": boolean, "suggestedPurchasePrice": number|null, "suggestedSalePrice": number|null, "suggestedAlertThreshold": number, "source": "string"}]}`,
+              },
+              {
+                type: "image_url",
+                image_url: { url: input.imageBase64, detail: "high" },
+              },
+            ],
+          },
+        ],
+        response_format: {
+          type: "json_schema",
+          json_schema: {
+            name: "image_stock_operations",
+            strict: true,
+            schema: {
+              type: "object",
+              properties: {
+                operations: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      productId: { type: ["integer", "null"] },
+                      productName: { type: "string" },
+                      type: { type: "string", enum: ["IN", "OUT"] },
+                      quantity: { type: "integer" },
+                      matched: { type: "boolean" },
+                      isNewProduct: { type: "boolean" },
+                      suggestedPurchasePrice: { type: ["number", "null"] },
+                      suggestedSalePrice: { type: ["number", "null"] },
+                      suggestedAlertThreshold: { type: "integer" },
+                      source: { type: "string" },
+                    },
+                    required: ["productId", "productName", "type", "quantity", "matched", "isNewProduct", "suggestedPurchasePrice", "suggestedSalePrice", "suggestedAlertThreshold", "source"],
+                    additionalProperties: false,
+                  },
+                },
+              },
+              required: ["operations"],
+              additionalProperties: false,
+            },
+          },
+        },
+      });
+
+      const rawContent = response.choices?.[0]?.message?.content;
+      const content = typeof rawContent === "string" ? rawContent : null;
+      if (!content) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "LLM returned empty response" });
+
+      const parsed = JSON.parse(content);
+      const operations: DetectedOperation[] = parsed.operations || [];
+
+      return {
+        operations,
+        existingOps: operations.filter(op => !op.isNewProduct),
+        newProductOps: operations.filter(op => op.isNewProduct),
+      };
+    }),
+
+  /**
    * Analyze file content (CSV/Excel text) and return detected stock operations + new products.
    */
   analyzeFile: protectedProcedure

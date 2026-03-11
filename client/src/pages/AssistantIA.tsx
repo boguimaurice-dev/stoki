@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { trpc } from "@/lib/trpc";
 import { Button } from "@/components/ui/button";
@@ -22,6 +22,10 @@ import {
   AlertCircle,
   X,
   PackagePlus,
+  Camera,
+  ImagePlus,
+  RefreshCw,
+  ZoomIn,
 } from "lucide-react";
 import * as XLSX from "xlsx";
 
@@ -41,7 +45,7 @@ type ConfirmedOp = {
   selected: boolean;
 };
 
-type Tab = "command" | "import";
+type Tab = "command" | "photo" | "import";
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
@@ -56,6 +60,16 @@ export default function AssistantIA() {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const recognitionRef = useRef<any>(null);
 
+  // Photo tab state
+  const [photoMode, setPhotoMode] = useState<"idle" | "camera" | "preview">("idle");
+  const [capturedImage, setCapturedImage] = useState<string | null>(null); // base64 data URL
+  const [photoOps, setPhotoOps] = useState<ConfirmedOp[] | null>(null);
+  const [cameraStream, setCameraStream] = useState<MediaStream | null>(null);
+  const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const photoFileInputRef = useRef<HTMLInputElement>(null);
+
   // Import tab state
   const [dragOver, setDragOver] = useState(false);
   const [importedFile, setImportedFile] = useState<File | null>(null);
@@ -65,8 +79,131 @@ export default function AssistantIA() {
   // tRPC mutations
   const analyzeCommand = trpc.ai.analyzeCommand.useMutation();
   const analyzeFile = trpc.ai.analyzeFile.useMutation();
+  const analyzeImage = trpc.ai.analyzeImage.useMutation();
   const applyOperations = trpc.ai.applyOperations.useMutation();
   const utils = trpc.useUtils();
+
+  // ─── Cleanup camera on unmount or tab change ────────────────────────────────
+  useEffect(() => {
+    return () => {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+      }
+    };
+  }, [cameraStream]);
+
+  useEffect(() => {
+    if (tab !== "photo" && cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      setCameraStream(null);
+      setPhotoMode("idle");
+    }
+  }, [tab, cameraStream]);
+
+  // ─── Camera helpers ─────────────────────────────────────────────────────────
+  const startCamera = async (facing: "environment" | "user" = facingMode) => {
+    try {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } },
+      });
+      setCameraStream(stream);
+      setPhotoMode("camera");
+      // Attach stream to video element after next render
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 100);
+    } catch {
+      toast.error(language === "fr"
+        ? "Impossible d'accéder à la caméra. Vérifiez les permissions."
+        : "Cannot access camera. Check permissions.");
+    }
+  };
+
+  const flipCamera = async () => {
+    const newFacing = facingMode === "environment" ? "user" : "environment";
+    setFacingMode(newFacing);
+    await startCamera(newFacing);
+  };
+
+  const capturePhoto = () => {
+    if (!videoRef.current || !canvasRef.current) return;
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0);
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+    setCapturedImage(dataUrl);
+    setPhotoMode("preview");
+    // Stop camera stream
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      setCameraStream(null);
+    }
+  };
+
+  const retakePhoto = () => {
+    setCapturedImage(null);
+    setPhotoOps(null);
+    startCamera();
+  };
+
+  const stopCamera = () => {
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(t => t.stop());
+      setCameraStream(null);
+    }
+    setPhotoMode("idle");
+    setCapturedImage(null);
+    setPhotoOps(null);
+  };
+
+  // ─── Analyze captured/uploaded photo ────────────────────────────────────────
+  const handleAnalyzePhoto = async (imageBase64: string) => {
+    setPhotoOps(null);
+    try {
+      const result = await analyzeImage.mutateAsync({ imageBase64, language });
+      const ops: ConfirmedOp[] = result.operations.map((op: any) => ({
+        ...op,
+        selected: op.matched || op.isNewProduct,
+      }));
+      setPhotoOps(ops);
+      const newCount = ops.filter(o => o.isNewProduct).length;
+      const existingCount = ops.filter(o => !o.isNewProduct && o.matched).length;
+      const parts: string[] = [];
+      if (existingCount > 0) parts.push(`${existingCount} ${language === "fr" ? "mouvement(s) détecté(s)" : "movement(s) detected"}`);
+      if (newCount > 0) parts.push(`${newCount} ${language === "fr" ? "nouveau(x) produit(s)" : "new product(s)"}`);
+      if (parts.length > 0) toast.success(parts.join(" · "));
+      else toast.info(language === "fr" ? "Aucune opération détectée dans cette image" : "No operations detected in this image");
+    } catch {
+      toast.error(t("error"));
+    }
+  };
+
+  const handlePhotoFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast.error(language === "fr" ? "Veuillez sélectionner une image" : "Please select an image");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const dataUrl = ev.target?.result as string;
+      setCapturedImage(dataUrl);
+      setPhotoMode("preview");
+      await handleAnalyzePhoto(dataUrl);
+    };
+    reader.readAsDataURL(file);
+  };
 
   // ─── Voice input ────────────────────────────────────────────────────────────
   const toggleVoice = () => {
@@ -135,8 +272,8 @@ export default function AssistantIA() {
       });
 
       const parts: string[] = [];
-      if (result.createdCount > 0) parts.push(`${result.createdCount} nouveau(x) produit(s) créé(s)`);
-      if (result.updatedCount > 0) parts.push(`${result.updatedCount} stock(s) mis à jour`);
+      if (result.createdCount > 0) parts.push(`${result.createdCount} ${language === "fr" ? "nouveau(x) produit(s) créé(s)" : "new product(s) created"}`);
+      if (result.updatedCount > 0) parts.push(`${result.updatedCount} ${language === "fr" ? "stock(s) mis à jour" : "stock(s) updated"}`);
       toast.success(parts.join(" · ") || t("aiApplied"));
 
       await utils.products.getDashboard.invalidate();
@@ -144,6 +281,7 @@ export default function AssistantIA() {
       await utils.stockMovements.list.invalidate();
 
       if (source === "command") { setCommand(""); setDetectedOps(null); }
+      else if (tab === "photo") { setCapturedImage(null); setPhotoOps(null); setPhotoMode("idle"); }
       else { setImportedFile(null); setImportedOps(null); }
     } catch {
       toast.error(t("error"));
@@ -252,7 +390,7 @@ export default function AssistantIA() {
             <p className="font-semibold text-sm truncate">{op.productName}</p>
             {op.isNewProduct && (
               <Badge variant="outline" className="text-xs border-amber-400 text-amber-700 bg-amber-50">
-                Nouveau produit
+                {language === "fr" ? "Nouveau produit" : "New product"}
               </Badge>
             )}
           </div>
@@ -265,7 +403,7 @@ export default function AssistantIA() {
             </Badge>
             {op.isNewProduct && op.suggestedAlertThreshold !== undefined && (
               <span className="text-xs text-muted-foreground">
-                Seuil: {op.suggestedAlertThreshold}
+                {language === "fr" ? "Seuil" : "Threshold"}: {op.suggestedAlertThreshold}
               </span>
             )}
             {op.isNewProduct && op.suggestedPurchasePrice && (
@@ -273,10 +411,10 @@ export default function AssistantIA() {
                 PA: {op.suggestedPurchasePrice} FCFA
               </span>
             )}
-            {!isSelectable && (
+            {!op.matched && !op.isNewProduct && (
               <span className="text-xs text-muted-foreground flex items-center gap-1">
                 <AlertCircle className="w-3 h-3" />
-                Non reconnu
+                {language === "fr" ? "Non reconnu" : "Not recognized"}
               </span>
             )}
             {op.source && (
@@ -301,6 +439,7 @@ export default function AssistantIA() {
 
   const isAnalyzingCmd = analyzeCommand.isPending;
   const isAnalyzingFile = analyzeFile.isPending;
+  const isAnalyzingImg = analyzeImage.isPending;
   const isApplying = applyOperations.isPending;
 
   // ─── Render ───────────────────────────────────────────────────────────────
@@ -313,33 +452,45 @@ export default function AssistantIA() {
         </div>
         <div>
           <h1 className="text-2xl font-bold">{t("aiAssistant")}</h1>
-          <p className="text-sm text-muted-foreground">Mises à jour automatiques par IA</p>
+          <p className="text-sm text-muted-foreground">
+            {language === "fr" ? "Mises à jour automatiques par IA" : "Automatic AI-powered updates"}
+          </p>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-2 mb-6 bg-muted p-1 rounded-xl">
+      {/* Tabs — 3 onglets */}
+      <div className="flex gap-1.5 mb-6 bg-muted p-1 rounded-xl">
         <button
           onClick={() => setTab("command")}
-          className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
+          className={`flex-1 py-2.5 rounded-lg text-xs font-medium transition-all ${
             tab === "command" ? "bg-white shadow text-foreground" : "text-muted-foreground"
           }`}
         >
-          <Mic className="w-4 h-4 inline mr-1.5" />
-          {t("aiTextInput")}
+          <Mic className="w-3.5 h-3.5 inline mr-1" />
+          {language === "fr" ? "Texte/Voix" : "Text/Voice"}
+        </button>
+        <button
+          onClick={() => setTab("photo")}
+          className={`flex-1 py-2.5 rounded-lg text-xs font-medium transition-all ${
+            tab === "photo" ? "bg-white shadow text-foreground" : "text-muted-foreground"
+          }`}
+        >
+          <Camera className="w-3.5 h-3.5 inline mr-1" />
+          {language === "fr" ? "Photo" : "Photo"}
         </button>
         <button
           onClick={() => setTab("import")}
-          className={`flex-1 py-2.5 rounded-lg text-sm font-medium transition-all ${
+          className={`flex-1 py-2.5 rounded-lg text-xs font-medium transition-all ${
             tab === "import" ? "bg-white shadow text-foreground" : "text-muted-foreground"
           }`}
         >
-          <FileSpreadsheet className="w-4 h-4 inline mr-1.5" />
-          {t("aiImportFile")}
+          <FileSpreadsheet className="w-3.5 h-3.5 inline mr-1" />
+          {language === "fr" ? "Fichier" : "File"}
         </button>
       </div>
 
       <AnimatePresence mode="wait">
+
         {/* ── COMMAND TAB ── */}
         {tab === "command" && (
           <motion.div key="command" initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20 }} className="space-y-4">
@@ -380,13 +531,12 @@ export default function AssistantIA() {
                 {isListening && (
                   <div className="flex items-center gap-2 text-sm text-red-600">
                     <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                    Écoute en cours... Parlez maintenant
+                    {language === "fr" ? "Écoute en cours... Parlez maintenant" : "Listening... Speak now"}
                   </div>
                 )}
               </CardContent>
             </Card>
 
-            {/* Examples */}
             {!detectedOps && (
               <Card className="border-dashed">
                 <CardHeader className="pb-2 pt-4 px-4">
@@ -403,7 +553,6 @@ export default function AssistantIA() {
               </Card>
             )}
 
-            {/* Detected operations */}
             {detectedOps && (
               <Card>
                 <CardHeader className="pb-2 pt-4 px-4">
@@ -417,7 +566,9 @@ export default function AssistantIA() {
                     ? <p className="text-sm text-muted-foreground text-center py-4">{t("aiNoOperations")}</p>
                     : <>
                         {detectedOps.map((op, idx) => renderOpCard(op, idx, detectedOps, setDetectedOps))}
-                        <p className="text-xs text-muted-foreground pt-1">Cliquez pour sélectionner/désélectionner</p>
+                        <p className="text-xs text-muted-foreground pt-1">
+                          {language === "fr" ? "Cliquez pour sélectionner/désélectionner" : "Click to select/deselect"}
+                        </p>
                         <Button
                           className="w-full h-12 mt-2 font-semibold"
                           onClick={() => handleApply(detectedOps, "command")}
@@ -436,6 +587,207 @@ export default function AssistantIA() {
           </motion.div>
         )}
 
+        {/* ── PHOTO TAB ── */}
+        {tab === "photo" && (
+          <motion.div key="photo" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} className="space-y-4">
+
+            {/* Hidden canvas for capture */}
+            <canvas ref={canvasRef} className="hidden" />
+            {/* Hidden file input for gallery */}
+            <input
+              ref={photoFileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handlePhotoFileSelect}
+            />
+
+            {/* Info banner */}
+            <div className="flex items-start gap-2 p-3 rounded-xl bg-blue-50 border border-blue-200">
+              <ZoomIn className="w-4 h-4 text-blue-600 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-blue-800">
+                {language === "fr"
+                  ? "Photographiez une facture, un bon de livraison ou un tableau manuscrit. L'IA détectera automatiquement les produits et quantités."
+                  : "Take a photo of an invoice, delivery note, or handwritten table. AI will automatically detect products and quantities."}
+              </p>
+            </div>
+
+            {/* IDLE state: choose camera or gallery */}
+            {photoMode === "idle" && (
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  onClick={() => startCamera()}
+                  className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-dashed border-primary/40 bg-primary/5 hover:bg-primary/10 transition-all active:scale-95"
+                >
+                  <div className="w-14 h-14 rounded-full bg-primary flex items-center justify-center">
+                    <Camera className="w-7 h-7 text-white" />
+                  </div>
+                  <div className="text-center">
+                    <p className="font-semibold text-sm">{language === "fr" ? "Prendre une photo" : "Take a photo"}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{language === "fr" ? "Caméra en direct" : "Live camera"}</p>
+                  </div>
+                </button>
+
+                <button
+                  onClick={() => photoFileInputRef.current?.click()}
+                  className="flex flex-col items-center gap-3 p-6 rounded-2xl border-2 border-dashed border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/30 transition-all active:scale-95"
+                >
+                  <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center">
+                    <ImagePlus className="w-7 h-7 text-muted-foreground" />
+                  </div>
+                  <div className="text-center">
+                    <p className="font-semibold text-sm">{language === "fr" ? "Depuis la galerie" : "From gallery"}</p>
+                    <p className="text-xs text-muted-foreground mt-0.5">{language === "fr" ? "Choisir une image" : "Choose an image"}</p>
+                  </div>
+                </button>
+              </div>
+            )}
+
+            {/* CAMERA state: live viewfinder */}
+            {photoMode === "camera" && (
+              <Card className="overflow-hidden">
+                <div className="relative bg-black rounded-xl overflow-hidden" style={{ aspectRatio: "4/3" }}>
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Overlay guide */}
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                    <div className="border-2 border-white/60 rounded-xl w-4/5 h-3/4 flex items-center justify-center">
+                      <p className="text-white/70 text-xs text-center px-4">
+                        {language === "fr" ? "Centrez le document dans le cadre" : "Center the document in the frame"}
+                      </p>
+                    </div>
+                  </div>
+                  {/* Camera controls overlay */}
+                  <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-6">
+                    <button
+                      onClick={stopCamera}
+                      className="w-12 h-12 rounded-full bg-black/50 border-2 border-white/50 flex items-center justify-center"
+                    >
+                      <X className="w-5 h-5 text-white" />
+                    </button>
+                    <button
+                      onClick={capturePhoto}
+                      className="w-16 h-16 rounded-full bg-white border-4 border-white/80 shadow-lg flex items-center justify-center active:scale-95 transition-transform"
+                    >
+                      <div className="w-12 h-12 rounded-full bg-white border-2 border-gray-300" />
+                    </button>
+                    <button
+                      onClick={flipCamera}
+                      className="w-12 h-12 rounded-full bg-black/50 border-2 border-white/50 flex items-center justify-center"
+                    >
+                      <RefreshCw className="w-5 h-5 text-white" />
+                    </button>
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            {/* PREVIEW state: show captured image + analyze */}
+            {photoMode === "preview" && capturedImage && (
+              <div className="space-y-4">
+                <Card className="overflow-hidden">
+                  <div className="relative">
+                    <img
+                      src={capturedImage}
+                      alt="Captured"
+                      className="w-full rounded-xl object-contain max-h-64"
+                    />
+                    <div className="absolute top-2 right-2 flex gap-2">
+                      <button
+                        onClick={retakePhoto}
+                        className="bg-black/60 text-white rounded-lg px-3 py-1.5 text-xs flex items-center gap-1.5"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        {language === "fr" ? "Reprendre" : "Retake"}
+                      </button>
+                      <button
+                        onClick={stopCamera}
+                        className="bg-black/60 text-white rounded-lg px-3 py-1.5 text-xs flex items-center gap-1.5"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        {language === "fr" ? "Annuler" : "Cancel"}
+                      </button>
+                    </div>
+                  </div>
+                </Card>
+
+                {/* Analyze button (if not already analyzing) */}
+                {!photoOps && !isAnalyzingImg && (
+                  <Button
+                    className="w-full h-12 font-semibold"
+                    onClick={() => capturedImage && handleAnalyzePhoto(capturedImage)}
+                  >
+                    <Sparkles className="w-4 h-4 mr-2" />
+                    {language === "fr" ? "Analyser avec l'IA" : "Analyze with AI"}
+                  </Button>
+                )}
+
+                {isAnalyzingImg && (
+                  <div className="flex flex-col items-center gap-3 py-6">
+                    <Loader2 className="w-10 h-10 text-primary animate-spin" />
+                    <p className="text-sm font-medium text-muted-foreground">
+                      {language === "fr" ? "L'IA analyse votre image..." : "AI is analyzing your image..."}
+                    </p>
+                  </div>
+                )}
+
+                {/* Detected operations from photo */}
+                {photoOps && (
+                  <Card>
+                    <CardHeader className="pb-2 pt-4 px-4">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <CardTitle className="text-base flex items-center gap-2">
+                          <Sparkles className="w-4 h-4 text-primary" />
+                          {t("aiDetectedOperations")}
+                        </CardTitle>
+                        <div className="flex gap-2">
+                          {photoOps.filter(o => !o.isNewProduct && o.matched).length > 0 && (
+                            <Badge variant="secondary" className="text-xs">
+                              {photoOps.filter(o => !o.isNewProduct && o.matched).length} {language === "fr" ? "mouvements" : "movements"}
+                            </Badge>
+                          )}
+                          {photoOps.filter(o => o.isNewProduct).length > 0 && (
+                            <Badge variant="outline" className="text-xs border-amber-400 text-amber-700 bg-amber-50">
+                              <PackagePlus className="w-3 h-3 mr-1" />
+                              {photoOps.filter(o => o.isNewProduct).length} {language === "fr" ? "nouveaux" : "new"}
+                            </Badge>
+                          )}
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent className="px-4 pb-4 space-y-2">
+                      {photoOps.length === 0
+                        ? <p className="text-sm text-muted-foreground text-center py-4">{t("aiNoOperations")}</p>
+                        : <>
+                            {photoOps.map((op, idx) => renderOpCard(op, idx, photoOps, setPhotoOps))}
+                            <p className="text-xs text-muted-foreground pt-1">
+                              {language === "fr" ? "Cliquez pour sélectionner/désélectionner" : "Click to select/deselect"}
+                            </p>
+                            <Button
+                              className="w-full h-12 mt-2 font-semibold"
+                              onClick={() => handleApply(photoOps, "file")}
+                              disabled={isApplying || !photoOps.some(o => o.selected && (o.matched || o.isNewProduct))}
+                            >
+                              {isApplying
+                                ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t("aiApplying")}</>
+                                : <><CheckCircle2 className="w-4 h-4 mr-2" />{t("aiConfirmApply")} ({photoOps.filter(o => o.selected && (o.matched || o.isNewProduct)).length})</>
+                              }
+                            </Button>
+                          </>
+                      }
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            )}
+          </motion.div>
+        )}
+
         {/* ── IMPORT TAB ── */}
         {tab === "import" && (
           <motion.div key="import" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 20 }} className="space-y-4">
@@ -443,15 +795,16 @@ export default function AssistantIA() {
               <CardContent className="p-4">
                 <p className="text-sm text-muted-foreground mb-4">{t("aiImportDesc")}</p>
 
-                {/* Info banner about auto-creation */}
                 <div className="flex items-start gap-2 p-3 rounded-lg bg-amber-50 border border-amber-200 mb-4">
                   <PackagePlus className="w-4 h-4 text-amber-600 mt-0.5 flex-shrink-0" />
                   <p className="text-xs text-amber-800">
-                    <strong>Nouveau :</strong> Les produits absents de votre stock seront automatiquement créés lors de l'import.
+                    <strong>{language === "fr" ? "Nouveau :" : "New:"}</strong>{" "}
+                    {language === "fr"
+                      ? "Les produits absents de votre stock seront automatiquement créés lors de l'import."
+                      : "Products missing from your stock will be automatically created during import."}
                   </p>
                 </div>
 
-                {/* Drop zone */}
                 <div
                   onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
                   onDragLeave={() => setDragOver(false)}
@@ -473,7 +826,7 @@ export default function AssistantIA() {
                       <p className="font-medium text-sm">{importedFile.name}</p>
                       <p className="text-xs text-muted-foreground">{(importedFile.size / 1024).toFixed(1)} KB</p>
                       <Button variant="outline" size="sm" onClick={(e) => { e.stopPropagation(); setImportedFile(null); setImportedOps(null); }}>
-                        <X className="w-3.5 h-3.5 mr-1" /> Changer de fichier
+                        <X className="w-3.5 h-3.5 mr-1" /> {language === "fr" ? "Changer de fichier" : "Change file"}
                       </Button>
                     </div>
                   ) : (
@@ -487,7 +840,6 @@ export default function AssistantIA() {
               </CardContent>
             </Card>
 
-            {/* Imported operations */}
             {importedOps && (
               <Card>
                 <CardHeader className="pb-2 pt-4 px-4">
@@ -499,13 +851,13 @@ export default function AssistantIA() {
                     <div className="flex gap-2">
                       {importedOps.filter(o => !o.isNewProduct && o.matched).length > 0 && (
                         <Badge variant="secondary" className="text-xs">
-                          {importedOps.filter(o => !o.isNewProduct && o.matched).length} mouvements
+                          {importedOps.filter(o => !o.isNewProduct && o.matched).length} {language === "fr" ? "mouvements" : "movements"}
                         </Badge>
                       )}
                       {importedOps.filter(o => o.isNewProduct).length > 0 && (
                         <Badge variant="outline" className="text-xs border-amber-400 text-amber-700 bg-amber-50">
                           <PackagePlus className="w-3 h-3 mr-1" />
-                          {importedOps.filter(o => o.isNewProduct).length} nouveaux
+                          {importedOps.filter(o => o.isNewProduct).length} {language === "fr" ? "nouveaux" : "new"}
                         </Badge>
                       )}
                     </div>
@@ -516,7 +868,9 @@ export default function AssistantIA() {
                     ? <p className="text-sm text-muted-foreground text-center py-4">{t("aiNoOperations")}</p>
                     : <>
                         {importedOps.map((op, idx) => renderOpCard(op, idx, importedOps, setImportedOps))}
-                        <p className="text-xs text-muted-foreground pt-1">Cliquez pour sélectionner/désélectionner</p>
+                        <p className="text-xs text-muted-foreground pt-1">
+                          {language === "fr" ? "Cliquez pour sélectionner/désélectionner" : "Click to select/deselect"}
+                        </p>
                         <Button
                           className="w-full h-12 mt-2 font-semibold"
                           onClick={() => handleApply(importedOps, "file")}
@@ -534,6 +888,7 @@ export default function AssistantIA() {
             )}
           </motion.div>
         )}
+
       </AnimatePresence>
     </div>
   );

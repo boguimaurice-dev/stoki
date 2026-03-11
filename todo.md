@@ -87,3 +87,14 @@
 - [x] Affichage de l'unité dans l'historique des mouvements
 - [x] Affichage de l'unité dans les alertes/notifications
 - [x] Tests unitaires pour la logique d'unité
+
+### Import par Photo (Caméra + Vision IA)
+- [x] Backend : procédure tRPC analyzeImage (vision LLM sur image base64)
+- [x] Backend : upload image vers S3, analyse et retour des opérations détectées
+- [x] Frontend : onglet "Photo" dans AssistantIA avec accès caméra (capture directe)
+- [x] Frontend : onglet "Galerie" pour importer une photo existante
+- [x] Frontend : aperçu de la photo prise avec possibilité de reprendre
+- [x] Frontend : affichage des opérations et nouveaux produits détectés depuis la photo
+- [x] Frontend : confirmation et application des mises à jour
+- [x] Traductions i18n pour les nouvelles clés
+- [x] Tests unitaires pour la logique d'analyse d'image
