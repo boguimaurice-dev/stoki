@@ -145,11 +145,19 @@ export default function Products() {
                   <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                     <div>
                       <span className="text-muted-foreground">{t("quantity")}:</span>{" "}
-                      <span className="font-medium">{product.quantity}</span>
+                      <span className="font-bold text-base">{product.quantity}</span>
+                      {product.unit && (
+                        <span className="ml-1 text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
+                          {product.unit}
+                        </span>
+                      )}
                     </div>
                     <div>
                       <span className="text-muted-foreground">{t("alertThreshold")}:</span>{" "}
                       <span className="font-medium">{product.alertThreshold}</span>
+                      {product.unit && (
+                        <span className="ml-1 text-xs text-muted-foreground">{product.unit}</span>
+                      )}
                     </div>
                     {product.purchasePrice && (
                       <div>

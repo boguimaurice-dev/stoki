@@ -153,6 +153,7 @@ export async function getUserStockMovements(userId: number, limit: number = 50) 
     id: stockMovements.id,
     productId: stockMovements.productId,
     productName: products.name,
+    productUnit: products.unit,
     type: stockMovements.type,
     quantity: stockMovements.quantity,
     reason: stockMovements.reason,

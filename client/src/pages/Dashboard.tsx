@@ -69,7 +69,10 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <p className="font-medium">{product.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {t("quantity")}: {product.quantity}
+                    {t("quantity")}: <span className="font-semibold text-foreground">{product.quantity}</span>
+                    {product.unit && (
+                      <span className="ml-1 text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">{product.unit}</span>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -107,7 +110,11 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <p className="font-medium">{product.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {t("quantity")}: {product.quantity} / {t("alertThreshold")}: {product.alertThreshold}
+                    {t("quantity")}: <span className="font-semibold text-foreground">{product.quantity}</span>
+                    {product.unit && (
+                      <span className="ml-1 text-xs font-semibold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded">{product.unit}</span>
+                    )}
+                    {" / "}{t("alertThreshold")}: {product.alertThreshold}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -153,7 +160,10 @@ export default function Dashboard() {
                 <div className="flex-1">
                   <p className="font-medium">{product.name}</p>
                   <p className="text-sm text-muted-foreground">
-                    {t("quantity")}: {product.quantity}
+                    {t("quantity")}: <span className="font-semibold text-foreground">{product.quantity}</span>
+                    {product.unit && (
+                      <span className="ml-1 text-xs font-semibold text-green-700 bg-green-100 px-1.5 py-0.5 rounded">{product.unit}</span>
+                    )}
                   </p>
                 </div>
                 <div className="flex items-center gap-2">

@@ -93,7 +93,10 @@ export default function History() {
                             <p className="font-semibold">{movement.productName}</p>
                             <p className="text-sm text-muted-foreground">
                               {movement.type === "IN" ? t("stockIn") : t("stockOut")} •{" "}
-                              {movement.quantity} {language === "fr" ? "unités" : "units"}
+                              <span className="font-semibold">{movement.quantity}</span>
+                              {movement.productUnit && (
+                                <span className="ml-1 text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">{movement.productUnit}</span>
+                              )}
                             </p>
                             {movement.reason && (
                               <p className="text-sm text-muted-foreground mt-1">
@@ -112,6 +115,7 @@ export default function History() {
                           >
                             {movement.type === "IN" ? "+" : "-"}
                             {movement.quantity}
+                            {movement.productUnit && ` ${movement.productUnit}`}
                           </Badge>
                         </div>
 

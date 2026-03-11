@@ -121,6 +121,26 @@ export const translations = {
     aiExample2: "Vendu 5 cartons de tomates concentrées",
     aiExample3: "Déduit 20 bouteilles d'huile de palme",
 
+    // Unités de mesure
+    unit: "Unité de mesure",
+    unitLabel: "Unité",
+    unitPiece: "Pièce",
+    unitKg: "Kilogramme (kg)",
+    unitG: "Gramme (g)",
+    unitTonne: "Tonne (t)",
+    unitLitre: "Litre (L)",
+    unitMl: "Millilitre (mL)",
+    unitCl: "Centilitre (cL)",
+    unitCarton: "Carton",
+    unitSac: "Sac",
+    unitBoite: "Boîte",
+    unitBouteille: "Bouteille",
+    unitSachet: "Sachet",
+    unitTige: "Tige",
+    unitPaquet: "Paquet",
+    unitDouzaine: "Douzaine",
+    unitAutre: "Autre",
+
     // Inventaire Rapide
     quickInventory: "Inventaire Rapide",
     quickInventoryDesc: "Corrigez les quantités de tous vos produits en une seule session.",
@@ -261,6 +281,26 @@ export const translations = {
     aiExample1: "I received 100 bags of 25kg rice",
     aiExample2: "Sold 5 cartons of tomato paste",
     aiExample3: "Deducted 20 bottles of palm oil",
+
+    // Units of measurement
+    unit: "Unit of measurement",
+    unitLabel: "Unit",
+    unitPiece: "Piece",
+    unitKg: "Kilogram (kg)",
+    unitG: "Gram (g)",
+    unitTonne: "Tonne (t)",
+    unitLitre: "Litre (L)",
+    unitMl: "Millilitre (mL)",
+    unitCl: "Centilitre (cL)",
+    unitCarton: "Carton",
+    unitSac: "Bag",
+    unitBoite: "Box",
+    unitBouteille: "Bottle",
+    unitSachet: "Sachet",
+    unitTige: "Stem",
+    unitPaquet: "Pack",
+    unitDouzaine: "Dozen",
+    unitAutre: "Other",
 
     // Quick Inventory
     quickInventory: "Quick Inventory",

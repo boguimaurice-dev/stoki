@@ -49,6 +49,7 @@ export const appRouter = router({
         name: z.string().min(1).max(255),
         quantity: z.number().int().min(0).default(0),
         alertThreshold: z.number().int().min(0).default(5),
+        unit: z.string().max(50).default("pièce"),
         purchasePrice: z.string().optional(),
         salePrice: z.string().optional(),
       }))
@@ -77,6 +78,7 @@ export const appRouter = router({
         id: z.number(),
         name: z.string().min(1).max(255).optional(),
         alertThreshold: z.number().int().min(0).optional(),
+        unit: z.string().max(50).optional(),
         purchasePrice: z.string().optional(),
         salePrice: z.string().optional(),
       }))

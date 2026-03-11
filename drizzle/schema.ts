@@ -29,6 +29,7 @@ export const products = mysqlTable("products", {
   name: varchar("name", { length: 255 }).notNull(),
   quantity: int("quantity").notNull().default(0),
   alertThreshold: int("alertThreshold").notNull().default(5),
+  unit: varchar("unit", { length: 50 }).default("pièce").notNull(),
   purchasePrice: decimal("purchasePrice", { precision: 10, scale: 2 }),
   salePrice: decimal("salePrice", { precision: 10, scale: 2 }),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

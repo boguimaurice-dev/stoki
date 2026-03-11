@@ -1,0 +1,1 @@
+ALTER TABLE `products` ADD `unit` varchar(50) DEFAULT 'pièce' NOT NULL;

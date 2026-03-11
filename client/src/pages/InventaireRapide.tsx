@@ -30,6 +30,7 @@ type FilterMode = "all" | "modified" | "alert";
 type ProductRow = {
   id: number;
   name: string;
+  unit: string;
   originalQty: number;
   currentQty: number;
   alertThreshold: number;
@@ -58,6 +59,7 @@ export default function InventaireRapide() {
         products.map((p) => ({
           id: p.id,
           name: p.name,
+          unit: p.unit || "pièce",
           originalQty: p.quantity,
           currentQty: p.quantity,
           alertThreshold: p.alertThreshold,
@@ -325,6 +327,9 @@ export default function InventaireRapide() {
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-muted-foreground">
                           {t("quickInventoryPrevQty")}: {row.originalQty}
+                          {row.unit && (
+                            <span className="ml-1 text-xs font-semibold text-primary bg-primary/10 px-1 py-0.5 rounded">{row.unit}</span>
+                          )}
                         </span>
                         {row.isDirty && (
                           <span className={`text-xs font-semibold flex items-center gap-0.5 ${

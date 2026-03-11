@@ -74,3 +74,16 @@
 - [x] Accès depuis la navigation mobile (MobileNav)
 - [x] Traductions i18n pour les nouvelles clés
 - [x] Tests unitaires pour la logique de mise à jour groupée
+
+### Unité de Mesure des Produits
+- [x] Schéma DB : ajouter colonne `unit` (varchar) dans la table products
+- [x] Migration DB : pousser le changement de schéma
+- [x] Backend : inclure `unit` dans create/update/list des produits
+- [x] Formulaire produit : sélecteur d'unité (kg, g, tonne, litre, ml, cl, pièce, carton, sac, boîte, bouteille, sachet, autre)
+- [x] Traductions i18n pour les unités et les nouvelles clés
+- [x] Affichage de l'unité dans la liste des produits
+- [x] Affichage de l'unité dans le tableau de bord
+- [x] Affichage de l'unité dans l'inventaire rapide
+- [x] Affichage de l'unité dans l'historique des mouvements
+- [x] Affichage de l'unité dans les alertes/notifications
+- [x] Tests unitaires pour la logique d'unité
