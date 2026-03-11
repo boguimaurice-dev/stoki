@@ -5,6 +5,7 @@ import { protectedProcedure, publicProcedure, router } from "./_core/trpc";
 import { z } from "zod";
 import * as db from "./db";
 import { TRPCError } from "@trpc/server";
+import { aiRouter } from "./routers/ai";
 
 export const appRouter = router({
   system: systemRouter,
@@ -150,6 +151,8 @@ export const appRouter = router({
       };
     }),
   }),
+
+  ai: aiRouter,
 
   stockMovements: router({
     list: protectedProcedure

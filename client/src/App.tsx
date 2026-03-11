@@ -15,6 +15,7 @@ import History from "./pages/History";
 import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import OnboardingTutorial, { useOnboarding } from "./components/OnboardingTutorial";
+import AssistantIA from "./pages/AssistantIA";
 import { Loader2 } from "lucide-react";
 
 function AuthGuard({ children }: { children: React.ReactNode }) {
@@ -54,6 +55,7 @@ function AppContent() {
         <Route path="/history" component={History} />
         <Route path="/notifications" component={Notifications} />
         <Route path="/settings" component={Settings} />
+        <Route path="/assistant" component={AssistantIA} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

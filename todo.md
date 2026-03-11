@@ -41,3 +41,15 @@
 - [x] Intégration dans le flux de première connexion
 - [x] Bouton "Revoir le tutoriel" dans les Paramètres
 - [x] Tests unitaires pour la logique onboarding
+
+### Assistant IA & Import Intelligent
+- [x] Procédure tRPC : analyse de commande texte naturelle (LLM)
+- [x] Procédure tRPC : import et analyse de fichier Excel/CSV/facture (LLM)
+- [x] Upload de fichier vers S3 depuis le frontend
+- [x] Page AssistantIA avec zone de saisie texte libre et bouton micro
+- [x] Page Import avec drag-and-drop de fichier et aperçu des opérations détectées
+- [x] Confirmation avant application des mises à jour détectées
+- [x] Mise à jour automatique du stock et du tableau de bord après validation
+- [x] Traductions i18n pour les nouvelles fonctionnalités
+- [x] Intégration dans la navigation mobile (MobileNav)
+- [x] Tests unitaires pour la logique d'analyse IA
