@@ -208,6 +208,10 @@ export const appRouter = router({
         totalAlerts: outOfStock.length + lowStock.length,
       };
     }),
+
+    getForecast: protectedProcedure.query(async ({ ctx }) => {
+      return db.getProductForecasts(ctx.user.id);
+    }),
   }),
 
   ai: aiRouter,

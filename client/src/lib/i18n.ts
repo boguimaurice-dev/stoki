@@ -160,6 +160,25 @@ export const translations = {
     quickInventoryPrevQty: "Stock actuel",
     quickInventoryNewQty: "Nouvelle quantité",
     quickInventoryDiff: "Différence",
+
+    // Prévisions de rupture
+    forecastSection: "Prévisions de rupture",
+    forecastDaysRemaining: "jours restants",
+    forecastDayRemaining: "jour restant",
+    forecastUrgent: "Urgent",
+    forecastSoon: "Bientôt",
+    forecastOk: "OK",
+    forecastNoData: "Pas de données de consommation",
+    forecastExhausted: "Épuisé",
+    forecastConsumption: "Consommation moy.",
+    forecastPerDay: "/ jour",
+    forecastNoForecast: "Aucune prévision disponible",
+    forecastTooltip: "Basé sur les 30 derniers jours",
+
+    // Export Excel
+    exportExcel: "Exporter Excel",
+    exportExcelDesc: "Télécharger l'inventaire complet en fichier Excel",
+    exportExcelSuccess: "Fichier Excel téléchargé avec succès",
   },
 
   en: {
@@ -321,6 +340,25 @@ export const translations = {
     quickInventoryPrevQty: "Current stock",
     quickInventoryNewQty: "New quantity",
     quickInventoryDiff: "Difference",
+
+    // Forecast
+    forecastSection: "Stock Forecasts",
+    forecastDaysRemaining: "days remaining",
+    forecastDayRemaining: "day remaining",
+    forecastUrgent: "Urgent",
+    forecastSoon: "Soon",
+    forecastOk: "OK",
+    forecastNoData: "No consumption data",
+    forecastExhausted: "Exhausted",
+    forecastConsumption: "Avg. consumption",
+    forecastPerDay: "/ day",
+    forecastNoForecast: "No forecasts available",
+    forecastTooltip: "Based on the last 30 days",
+
+    // Export Excel
+    exportExcel: "Export Excel",
+    exportExcelDesc: "Download the full inventory as an Excel file",
+    exportExcelSuccess: "Excel file downloaded successfully",
   },
 
 };

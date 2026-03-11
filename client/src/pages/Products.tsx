@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Plus, Minus, Search, Edit, Trash2 } from "lucide-react";
+import { Loader2, Plus, Minus, Search, Edit, Trash2, Download } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
+import * as XLSX from "xlsx";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -24,6 +25,7 @@ export default function Products() {
   const [, setLocation] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
+  const [isExporting, setIsExporting] = useState(false);
 
   const { data: products, isLoading } = trpc.products.list.useQuery();
   const adjustStockMutation = trpc.products.adjustStock.useMutation();
@@ -61,6 +63,50 @@ export default function Products() {
     }
   };
 
+  const handleExportExcel = () => {
+    if (!products || products.length === 0) {
+      toast.error(t("noProducts"));
+      return;
+    }
+    setIsExporting(true);
+    try {
+      // Préparer les données
+      const rows = products.map((p) => ({
+        [t("productName")]: p.name,
+        [t("quantity")]: p.quantity,
+        [t("unitLabel")]: p.unit || "pièce",
+        [t("alertThreshold")]: p.alertThreshold,
+        [t("purchasePrice") + " (FCFA)"]: p.purchasePrice ? Number(p.purchasePrice) : "",
+        [t("salePrice") + " (FCFA)"]: p.salePrice ? Number(p.salePrice) : "",
+        Statut: p.quantity === 0 ? t("outOfStock") : p.quantity <= p.alertThreshold ? t("lowStock") : t("available"),
+      }));
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+
+      // Largeurs de colonnes
+      worksheet["!cols"] = [
+        { wch: 30 }, // Nom
+        { wch: 12 }, // Quantité
+        { wch: 12 }, // Unité
+        { wch: 14 }, // Seuil
+        { wch: 18 }, // Prix achat
+        { wch: 18 }, // Prix vente
+        { wch: 16 }, // Statut
+      ];
+
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, "Inventaire STOKI");
+
+      const date = new Date().toISOString().split("T")[0];
+      XLSX.writeFile(workbook, `stoki-inventaire-${date}.xlsx`);
+      toast.success(t("exportExcelSuccess"));
+    } catch (err) {
+      toast.error(t("error"));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
   const getStockStatus = (quantity: number, threshold: number) => {
     if (quantity === 0) return { label: t("outOfStock"), color: "bg-red-100 text-red-800 border-red-200" };
     if (quantity <= threshold) return { label: t("lowStock"), color: "bg-orange-100 text-orange-800 border-orange-200" };
@@ -80,12 +126,28 @@ export default function Products() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold">{t("products")}</h1>
-        <Link href="/products/new">
-          <Button size="lg">
-            <Plus className="w-5 h-5 mr-2" />
-            {t("add")}
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleExportExcel}
+            disabled={isExporting || !products?.length}
+            title={t("exportExcelDesc")}
+          >
+            {isExporting ? (
+              <Loader2 className="w-4 h-4 mr-1.5 animate-spin" />
+            ) : (
+              <Download className="w-4 h-4 mr-1.5" />
+            )}
+            {t("exportExcel")}
           </Button>
-        </Link>
+          <Link href="/products/new">
+            <Button size="sm">
+              <Plus className="w-4 h-4 mr-1.5" />
+              {t("add")}
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Search */}

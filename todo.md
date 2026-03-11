@@ -98,3 +98,13 @@
 - [x] Frontend : confirmation et application des mises à jour
 - [x] Traductions i18n pour les nouvelles clés
 - [x] Tests unitaires pour la logique d'analyse d'image
+
+### Prévision de Rupture & Export Excel
+- [x] Backend : calcul vitesse de consommation sur 30 jours par produit
+- [x] Backend : procédure tRPC getForecast retournant jours restants estimés
+- [x] Frontend : badge "~X jours" sur les cartes produits du tableau de bord
+- [x] Frontend : section "Prévisions" dédiée dans le tableau de bord
+- [x] Frontend : bouton "Exporter" sur la page Produits
+- [x] Frontend : génération fichier .xlsx côté client (nom, qté, unité, seuil, prix)
+- [x] Traductions i18n pour les nouvelles clés
+- [x] Tests unitaires pour la logique de prévision

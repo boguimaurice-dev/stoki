@@ -1,4 +1,4 @@
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
 import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification } from "../drizzle/schema";
 import { ENV } from './_core/env';
@@ -204,4 +204,65 @@ export async function getProductsNeedingAlert(userId: number) {
       sql`${products.quantity} <= ${products.alertThreshold}`
     )
   );
+}
+
+/**
+ * Calcule la vitesse de consommation sur les 30 derniers jours
+ * et retourne le nombre de jours estimés avant rupture pour chaque produit.
+ */
+export async function getProductForecasts(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+
+  const thirtyDaysAgo = new Date();
+  thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+  // Récupérer tous les produits de l'utilisateur
+  const userProducts = await db.select().from(products).where(eq(products.userId, userId));
+
+  // Récupérer les sorties (OUT) des 30 derniers jours
+  const recentOuts = await db.select({
+    productId: stockMovements.productId,
+    totalOut: sql<number>`SUM(${stockMovements.quantity})`,
+  })
+  .from(stockMovements)
+  .where(
+    and(
+      eq(stockMovements.userId, userId),
+      eq(stockMovements.type, "OUT"),
+      gte(stockMovements.createdAt, thirtyDaysAgo)
+    )
+  )
+  .groupBy(stockMovements.productId);
+
+  // Construire une map productId -> totalOut
+  const outMap = new Map<number, number>();
+  for (const row of recentOuts) {
+    outMap.set(row.productId, Number(row.totalOut));
+  }
+
+  // Calculer les prévisions
+  return userProducts.map(p => {
+    const totalOut30 = outMap.get(p.id) ?? 0;
+    const dailyRate = totalOut30 / 30; // unités consommées par jour en moyenne
+
+    let daysRemaining: number | null = null;
+    if (dailyRate > 0 && p.quantity > 0) {
+      daysRemaining = Math.floor(p.quantity / dailyRate);
+    } else if (p.quantity === 0) {
+      daysRemaining = 0;
+    }
+    // Si dailyRate === 0 et quantity > 0 : pas de consommation détectée → null
+
+    return {
+      productId: p.id,
+      productName: p.name,
+      unit: p.unit,
+      currentQuantity: p.quantity,
+      alertThreshold: p.alertThreshold,
+      dailyConsumptionRate: dailyRate,
+      totalOutLast30Days: totalOut30,
+      daysRemaining,
+    };
+  });
 }
