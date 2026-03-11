@@ -120,6 +120,26 @@ export const translations = {
     aiExample1: "J'ai reçu 100 sacs de riz de 25kg",
     aiExample2: "Vendu 5 cartons de tomates concentrées",
     aiExample3: "Déduit 20 bouteilles d'huile de palme",
+
+    // Inventaire Rapide
+    quickInventory: "Inventaire Rapide",
+    quickInventoryDesc: "Corrigez les quantités de tous vos produits en une seule session.",
+    quickInventoryModified: "produit(s) modifié(s)",
+    quickInventoryNote: "Note (optionnel)",
+    quickInventoryNotePlaceholder: "Ex: Inventaire du 11 mars 2026",
+    quickInventorySave: "Enregistrer l'inventaire",
+    quickInventoryReset: "Tout réinitialiser",
+    quickInventoryConfirmReset: "Réinitialiser toutes les modifications ?",
+    quickInventorySaved: "Inventaire enregistré avec succès !",
+    quickInventoryNoChanges: "Aucune modification à enregistrer.",
+    quickInventorySearch: "Rechercher un produit...",
+    quickInventoryFilter: "Filtrer",
+    quickInventoryAll: "Tous",
+    quickInventoryModifiedOnly: "Modifiés seulement",
+    quickInventoryAlertOnly: "En alerte",
+    quickInventoryPrevQty: "Stock actuel",
+    quickInventoryNewQty: "Nouvelle quantité",
+    quickInventoryDiff: "Différence",
   },
 
   en: {
@@ -241,6 +261,26 @@ export const translations = {
     aiExample1: "I received 100 bags of 25kg rice",
     aiExample2: "Sold 5 cartons of tomato paste",
     aiExample3: "Deducted 20 bottles of palm oil",
+
+    // Quick Inventory
+    quickInventory: "Quick Inventory",
+    quickInventoryDesc: "Correct the quantities of all your products in a single session.",
+    quickInventoryModified: "product(s) modified",
+    quickInventoryNote: "Note (optional)",
+    quickInventoryNotePlaceholder: "Ex: Inventory of March 11, 2026",
+    quickInventorySave: "Save inventory",
+    quickInventoryReset: "Reset all",
+    quickInventoryConfirmReset: "Reset all changes?",
+    quickInventorySaved: "Inventory saved successfully!",
+    quickInventoryNoChanges: "No changes to save.",
+    quickInventorySearch: "Search a product...",
+    quickInventoryFilter: "Filter",
+    quickInventoryAll: "All",
+    quickInventoryModifiedOnly: "Modified only",
+    quickInventoryAlertOnly: "In alert",
+    quickInventoryPrevQty: "Current stock",
+    quickInventoryNewQty: "New quantity",
+    quickInventoryDiff: "Difference",
   },
 
 };

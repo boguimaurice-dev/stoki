@@ -1,6 +1,6 @@
 import { useLanguage } from "@/contexts/LanguageContext";
 import { Link, useLocation } from "wouter";
-import { Home, Package, History as HistoryIcon, Bell, Settings, Sparkles } from "lucide-react";
+import { Home, Package, History as HistoryIcon, Bell, Settings, Sparkles, ClipboardList } from "lucide-react";
 
 export default function MobileNav() {
   const { t } = useLanguage();
@@ -12,7 +12,7 @@ export default function MobileNav() {
   ];
 
   const rightItems = [
-    { path: "/history", icon: HistoryIcon, label: t("history") },
+    { path: "/inventaire", icon: ClipboardList, label: t("quickInventory") },
     { path: "/settings", icon: Settings, label: t("settings") },
   ];
 

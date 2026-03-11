@@ -136,6 +136,62 @@ export const appRouter = router({
         return { success: true, newQuantity };
       }),
 
+    batchUpdateQuantities: protectedProcedure
+      .input(z.object({
+        updates: z.array(z.object({
+          id: z.number().int().positive(),
+          newQuantity: z.number().int().min(0),
+          previousQuantity: z.number().int().min(0),
+        })),
+        note: z.string().optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        const results: Array<{ id: number; name: string; previousQty: number; newQty: number; success: boolean }> = [];
+
+        for (const update of input.updates) {
+          const product = await db.getProductById(update.id, ctx.user.id);
+          if (!product) continue;
+
+          await db.updateProduct(update.id, ctx.user.id, { quantity: update.newQuantity });
+
+          const diff = update.newQuantity - update.previousQuantity;
+          if (diff !== 0) {
+            await db.createStockMovement({
+              productId: update.id,
+              userId: ctx.user.id,
+              type: diff > 0 ? "IN" : "OUT",
+              quantity: Math.abs(diff),
+              reason: input.note || "Inventaire rapide",
+            });
+          }
+
+          // Auto-alert if stock is now low
+          if (update.newQuantity <= product.alertThreshold) {
+            const alertType = update.newQuantity === 0 ? "OUT_OF_STOCK" : "LOW_STOCK";
+            const message = update.newQuantity === 0
+              ? `Le produit "${product.name}" est en rupture de stock`
+              : `Le stock de "${product.name}" est bas (${update.newQuantity} restants)`;
+            await db.createNotification({
+              userId: ctx.user.id,
+              productId: update.id,
+              type: alertType,
+              message,
+              isRead: 0,
+            });
+          }
+
+          results.push({
+            id: update.id,
+            name: product.name,
+            previousQty: update.previousQuantity,
+            newQty: update.newQuantity,
+            success: true,
+          });
+        }
+
+        return { results, updatedCount: results.length };
+      }),
+
     getDashboard: protectedProcedure.query(async ({ ctx }) => {
       const allProducts = await db.getUserProducts(ctx.user.id);
 

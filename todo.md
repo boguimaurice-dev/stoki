@@ -61,3 +61,16 @@
 - [x] Frontend : confirmation avant création des nouveaux produits
 - [x] Traductions i18n pour les nouvelles clés
 - [x] Tests unitaires pour la logique de création automatique
+
+### Mode Inventaire Rapide
+- [x] Backend : procédure tRPC batchUpdateQuantities (mise à jour groupée)
+- [x] Backend : enregistrement des mouvements de stock pour chaque ajustement
+- [x] Page InventaireRapide : liste de tous les produits avec champ quantité éditable
+- [x] Indicateur visuel des produits modifiés (highlight)
+- [x] Boutons +/- rapides et saisie directe de la quantité
+- [x] Barre de progression et compteur de produits modifiés
+- [x] Bouton "Tout réinitialiser" pour annuler les changements non sauvegardés
+- [x] Sauvegarde groupée en un seul clic avec résumé des changements
+- [x] Accès depuis la navigation mobile (MobileNav)
+- [x] Traductions i18n pour les nouvelles clés
+- [x] Tests unitaires pour la logique de mise à jour groupée
