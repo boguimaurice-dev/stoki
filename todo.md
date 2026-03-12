@@ -160,3 +160,6 @@
 - [x] Frontend : sélection automatique du fournisseur préféré
 - [x] Frontend : nettoyage du numéro de téléphone et préfixe international Côte d'Ivoire (+225)
 - [x] Traductions i18n pour les nouvelles clés (FR + EN)
+
+### Bouton WhatsApp sur la Page Produits
+- [x] Intégrer WhatsAppOrderButton dans la liste des produits (page /products)

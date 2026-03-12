@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Minus, Search, Edit, Trash2, Download } from "lucide-react";
+import WhatsAppOrderButton from "@/components/WhatsAppOrderButton";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -253,6 +254,14 @@ export default function Products() {
                       <Plus className="w-4 h-4 mr-2" />
                       +1
                     </Button>
+                    <WhatsAppOrderButton
+                      productId={product.id}
+                      productName={product.name}
+                      currentQuantity={product.quantity}
+                      alertThreshold={product.alertThreshold}
+                      unit={product.unit}
+                      size="icon"
+                    />
                   </div>
                 </CardContent>
               </Card>
