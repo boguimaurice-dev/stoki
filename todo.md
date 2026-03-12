@@ -203,3 +203,16 @@
 - [x] Bouton "Générer un rapport maintenant" dans la page Paramètres (section dédiée Rapport hebdomadaire)
 - [x] Feedback visuel : spinner pendant génération, toast succès avec résumé (mouvements, alertes, produits)
 - [x] Traductions i18n FR/EN pour le bouton et les messages (5 nouvelles clés)
+
+### Historique des Rapports & Export PDF
+- [x] Schéma DB : table `reports` (9 colonnes : id, userId, type, movementCount, alertCount, productCount, periodStart, periodEnd, createdAt)
+- [x] Migration DB : pnpm db:push (migration 0006 appliquée)
+- [x] Backend : sauvegarde automatique de chaque rapport généré (manuel + automatique) dans la table reports
+- [x] Backend : procédure tRPC reports.list (liste des rapports de l'utilisateur)
+- [x] Backend : procédure tRPC reports.getById (détail d'un rapport avec vérification userId)
+- [x] Page ReportsHistory : liste des rapports avec date, type (badge), métriques (mouvements/alertes/produits)
+- [x] Modal détail rapport avec statistiques visuelles et message d'état
+- [x] Bouton "Télécharger en PDF" sur chaque rapport et dans le modal (jsPDF, format A4)
+- [x] PDF professionnel : en-tête bleu STOKI, infos générales, 3 boîtes statistiques, analyse bilingue, pied de page
+- [x] Navigation : bouton "Historique des rapports" dans Paramètres, route /reports dans App.tsx
+- [x] Tests unitaires : 18 tests (structure, helpers DB, logique PDF, calcul période, messages bilingues)

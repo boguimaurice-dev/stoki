@@ -20,6 +20,7 @@ import Suppliers from "./pages/Suppliers";
 import Subscription from "./pages/Subscription";
 import Feedback from "./pages/Feedback";
 import LandingPage from "./pages/LandingPage";
+import ReportsHistory from "./pages/ReportsHistory";
 import { Loader2 } from "lucide-react";
 
 function AppContent() {
@@ -59,6 +60,7 @@ function AppContent() {
         <Route path="/suppliers" component={Suppliers} />
         <Route path="/subscription" component={Subscription} />
         <Route path="/feedback" component={Feedback} />
+        <Route path="/reports" component={ReportsHistory} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>

@@ -99,6 +99,18 @@ export async function generateWeeklyReports(): Promise<void> {
         message,
       });
 
+      // Sauvegarder le rapport dans l'historique
+      const now = new Date();
+      await db.createReport({
+        userId: user.id,
+        type: "automatic",
+        movementCount,
+        alertCount,
+        productCount,
+        periodStart: sevenDaysAgo,
+        periodEnd: now,
+      });
+
       reportsGenerated++;
     } catch (error) {
       console.error(`[WeeklyReport] Erreur pour l'utilisateur ${user.id}:`, error);

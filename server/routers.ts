@@ -539,8 +539,33 @@ export const appRouter = router({
       }
 
       await db.createNotification({ userId: ctx.user.id, type: "system", title, message });
-      return { success: true, movementCount, alertCount, productCount };
+
+      // Sauvegarder le rapport dans l'historique
+      const now = new Date();
+      const reportId = await db.createReport({
+        userId: ctx.user.id,
+        type: "manual",
+        movementCount,
+        alertCount,
+        productCount,
+        periodStart: sevenDaysAgo,
+        periodEnd: now,
+      });
+
+      return { success: true, movementCount, alertCount, productCount, reportId };
     }),
+
+    list: protectedProcedure.query(async ({ ctx }) => {
+      return db.getUserReports(ctx.user.id);
+    }),
+
+    getById: protectedProcedure
+      .input(z.object({ id: z.number() }))
+      .query(async ({ ctx, input }) => {
+        const report = await db.getReportById(input.id, ctx.user.id);
+        if (!report) throw new TRPCError({ code: "NOT_FOUND", message: "Rapport introuvable" });
+        return report;
+      }),
   }),
 
   feedback: router({

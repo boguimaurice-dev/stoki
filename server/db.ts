@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback } from "../drizzle/schema";
+import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback, reports, InsertReport } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -472,4 +472,25 @@ export async function updateFeedbackStatus(id: number, status: "pending" | "revi
   const db = await getDb();
   if (!db) throw new Error("Database not available");
   await db.update(feedbacks).set({ status }).where(eq(feedbacks.id, id));
+}
+
+// ─── Reports helpers ───────────────────────────────────────────────────────────────────────────────
+export async function createReport(data: InsertReport): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(reports).values(data);
+  return Number(result[0].insertId);
+}
+
+export async function getUserReports(userId: number, limit: number = 50) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(reports).where(eq(reports.userId, userId)).orderBy(desc(reports.createdAt)).limit(limit);
+}
+
+export async function getReportById(id: number, userId: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(reports).where(and(eq(reports.id, id), eq(reports.userId, userId))).limit(1);
+  return result.length > 0 ? result[0] : undefined;
 }
