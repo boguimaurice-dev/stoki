@@ -7,6 +7,7 @@ import * as db from "./db";
 import { TRPCError } from "@trpc/server";
 import { aiRouter } from "./routers/ai";
 import { notifyOwner } from "./_core/notification";
+import { generateWeeklyReports } from "./weeklyReport";
 
 export const appRouter = router({
   system: systemRouter,
@@ -485,6 +486,61 @@ export const appRouter = router({
 
         return { success: true, plan, endDate };
       }),
+  }),
+
+  reports: router({
+    generateNow: protectedProcedure.mutation(async ({ ctx }) => {
+      // Générer le rapport uniquement pour l'utilisateur connecté
+      const database = await db.getDb();
+      if (!database) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Base de données non disponible" });
+
+      const { users: usersTable, stockMovements, products: productsTable } = await import("../drizzle/schema");
+      const { eq, and, gte, sql: sqlFn } = await import("drizzle-orm");
+
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
+
+      const weekMovements = await database
+        .select({ count: sqlFn<number>`COUNT(*)` })
+        .from(stockMovements)
+        .where(and(eq(stockMovements.userId, ctx.user.id), gte(stockMovements.createdAt, sevenDaysAgo)));
+
+      const movementCount = Number(weekMovements[0]?.count ?? 0);
+
+      const alertProducts = await database
+        .select({ count: sqlFn<number>`COUNT(*)` })
+        .from(productsTable)
+        .where(and(eq(productsTable.userId, ctx.user.id), sqlFn`${productsTable.quantity} <= ${productsTable.alertThreshold}`));
+
+      const alertCount = Number(alertProducts[0]?.count ?? 0);
+
+      const totalProducts = await database
+        .select({ count: sqlFn<number>`COUNT(*)` })
+        .from(productsTable)
+        .where(eq(productsTable.userId, ctx.user.id));
+
+      const productCount = Number(totalProducts[0]?.count ?? 0);
+
+      if (productCount === 0) {
+        return { success: false, message: ctx.user.language === "en" ? "No products in your inventory." : "Aucun produit dans votre inventaire." };
+      }
+
+      const isEnglish = ctx.user.language === "en";
+      const title = isEnglish ? "📊 STOKI Report (Manual)" : "📊 Rapport STOKI (Manuel)";
+      let message: string;
+      if (isEnglish) {
+        message = `Manual report generated:\n\u2022 ${movementCount} stock movement${movementCount !== 1 ? "s" : ""} in the last 7 days\n\u2022 ${alertCount} product${alertCount !== 1 ? "s" : ""} in alert\n\u2022 ${productCount} product${productCount !== 1 ? "s" : ""} in inventory`;
+        if (alertCount > 0) message += `\n\n\u26a0\ufe0f ${alertCount} product${alertCount !== 1 ? "s need" : " needs"} your attention!`;
+        else message += "\n\n\u2705 All products are well stocked!";
+      } else {
+        message = `Rapport g\u00e9n\u00e9r\u00e9 manuellement :\n\u2022 ${movementCount} mouvement${movementCount !== 1 ? "s" : ""} de stock sur les 7 derniers jours\n\u2022 ${alertCount} produit${alertCount !== 1 ? "s" : ""} en alerte\n\u2022 ${productCount} produit${productCount !== 1 ? "s" : ""} dans l'inventaire`;
+        if (alertCount > 0) message += `\n\n\u26a0\ufe0f ${alertCount} produit${alertCount !== 1 ? "s n\u00e9cessitent" : " n\u00e9cessite"} votre attention !`;
+        else message += "\n\n\u2705 Tous vos produits sont bien approvisionnés !";
+      }
+
+      await db.createNotification({ userId: ctx.user.id, type: "system", title, message });
+      return { success: true, movementCount, alertCount, productCount };
+    }),
   }),
 
   feedback: router({

@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LogOut, Globe, PlayCircle, MessageSquarePlus } from "lucide-react";
+import { LogOut, Globe, PlayCircle, MessageSquarePlus, BarChart2, Loader2 } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
@@ -14,6 +14,24 @@ export default function Settings() {
   const { t, language, setLanguage } = useLanguage();
   const { user, logout } = useAuth();
   const { resetOnboarding } = useOnboarding();
+
+  const generateReportMutation = trpc.reports.generateNow.useMutation({
+    onSuccess: (data) => {
+      if (data.success) {
+        toast.success(t("generateReportSuccess"), {
+          description: language === "fr"
+            ? `${data.movementCount} mouvement(s) · ${data.alertCount} alerte(s) · ${data.productCount} produit(s)`
+            : `${data.movementCount} movement(s) · ${data.alertCount} alert(s) · ${data.productCount} product(s)`,
+          duration: 5000,
+        });
+      } else {
+        toast.info(t("generateReportNoProducts"));
+      }
+    },
+    onError: () => {
+      toast.error(t("generateReportError"));
+    },
+  });
 
   const handleLanguageChange = async (newLang: "fr" | "en") => {
     await setLanguage(newLang);
@@ -72,6 +90,37 @@ export default function Settings() {
               </SelectContent>
             </Select>
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Rapport manuel */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <BarChart2 className="w-5 h-5" />
+            {t("weeklyReport")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          <p className="text-sm text-muted-foreground">{t("generateReportNowDesc")}</p>
+          <Button
+            className="w-full"
+            size="lg"
+            onClick={() => generateReportMutation.mutate()}
+            disabled={generateReportMutation.isPending}
+          >
+            {generateReportMutation.isPending ? (
+              <>
+                <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                {language === "fr" ? "Génération en cours..." : "Generating..."}
+              </>
+            ) : (
+              <>
+                <BarChart2 className="w-5 h-5 mr-2" />
+                {t("generateReportNow")}
+              </>
+            )}
+          </Button>
         </CardContent>
       </Card>
 

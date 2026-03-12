@@ -197,3 +197,9 @@
 - [x] Navigation sticky avec sélecteur de langue FR/EN
 - [x] Design responsive mobile-first
 - [x] Affichage automatique si non connecté (App.tsx)
+
+### Bouton Rapport Manuel
+- [x] Procédure tRPC reports.generateNow (déclenchement manuel pour l'utilisateur connecté)
+- [x] Bouton "Générer un rapport maintenant" dans la page Paramètres (section dédiée Rapport hebdomadaire)
+- [x] Feedback visuel : spinner pendant génération, toast succès avec résumé (mouvements, alertes, produits)
+- [x] Traductions i18n FR/EN pour le bouton et les messages (5 nouvelles clés)

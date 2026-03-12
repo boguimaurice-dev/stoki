@@ -269,6 +269,11 @@ export const translations = {
     weeklyReportTitle: "Résumé de la semaine",
     weeklyReportMovements: "mouvements cette semaine",
     weeklyReportAlerts: "produits en alerte",
+    generateReportNow: "Générer un rapport maintenant",
+    generateReportNowDesc: "Recevez immédiatement un résumé de votre stock des 7 derniers jours dans vos notifications.",
+    generateReportSuccess: "Rapport généré ! Consultez vos notifications.",
+    generateReportError: "Erreur lors de la génération du rapport.",
+    generateReportNoProducts: "Aucun produit dans votre inventaire.",
   },
 
   en: {
@@ -539,6 +544,11 @@ export const translations = {
     weeklyReportTitle: "Week summary",
     weeklyReportMovements: "movements this week",
     weeklyReportAlerts: "products in alert",
+    generateReportNow: "Generate a report now",
+    generateReportNowDesc: "Instantly receive a summary of your stock for the last 7 days in your notifications.",
+    generateReportSuccess: "Report generated! Check your notifications.",
+    generateReportError: "Error generating the report.",
+    generateReportNoProducts: "No products in your inventory.",
   },
 
 };
