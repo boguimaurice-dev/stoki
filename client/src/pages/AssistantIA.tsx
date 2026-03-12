@@ -80,8 +80,14 @@ export default function AssistantIA() {
   const analyzeCommand = trpc.ai.analyzeCommand.useMutation();
   const analyzeFile = trpc.ai.analyzeFile.useMutation();
   const analyzeImage = trpc.ai.analyzeImage.useMutation();
+  const transcribeAndAnalyze = trpc.ai.transcribeAndAnalyze.useMutation();
   const applyOperations = trpc.ai.applyOperations.useMutation();
   const utils = trpc.useUtils();
+
+  // Voice recording state (MediaRecorder fallback)
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const [voiceMode, setVoiceMode] = useState<"idle" | "recording" | "transcribing">("idle");
 
   // ─── Cleanup camera on unmount or tab change ────────────────────────────────
   useEffect(() => {
@@ -205,39 +211,134 @@ export default function AssistantIA() {
     reader.readAsDataURL(file);
   };
 
-  // ─── Voice input ────────────────────────────────────────────────────────────
-  const toggleVoice = () => {
-    if (!("webkitSpeechRecognition" in window) && !("SpeechRecognition" in window)) {
-      toast.error("Reconnaissance vocale non supportée sur ce navigateur");
+  // ─── Voice input (MediaRecorder + Whisper fallback) ────────────────────────
+  const toggleVoice = useCallback(async () => {
+    // Stop recording if already active
+    if (voiceMode === "recording") {
+      mediaRecorderRef.current?.stop();
       return;
     }
-    if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
-      return;
+    if (voiceMode === "transcribing") return; // busy
+
+    // Try Web Speech API first (works on Chrome desktop)
+    const hasSpeechAPI = ("webkitSpeechRecognition" in window) || ("SpeechRecognition" in window);
+    if (hasSpeechAPI) {
+      try {
+        const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+        const recognition = new SpeechRecognitionAPI();
+        recognition.lang = language === "fr" ? "fr-FR" : "en-US";
+        recognition.continuous = false;
+        recognition.interimResults = false;
+        let gotResult = false;
+        recognition.onresult = (event: any) => {
+          gotResult = true;
+          const transcript = event.results[0][0].transcript;
+          setCommand((prev: string) => prev ? `${prev} ${transcript}` : transcript);
+          // Auto-submit after voice recognition
+          setTimeout(() => {
+            if (transcript.trim()) {
+              handleAnalyzeCommandRef.current?.(transcript.trim());
+            }
+          }, 300);
+        };
+        recognition.onend = () => {
+          setIsListening(false);
+          setVoiceMode("idle");
+          // If no result from Web Speech, fallback is not needed (user can retry)
+        };
+        recognition.onerror = async (e: any) => {
+          setIsListening(false);
+          setVoiceMode("idle");
+          // Fallback to MediaRecorder + Whisper on permission or network errors
+          if (!gotResult) {
+            await startMediaRecorder();
+          }
+        };
+        recognitionRef.current = recognition;
+        recognition.start();
+        setIsListening(true);
+        setVoiceMode("recording");
+        return;
+      } catch {
+        // Fall through to MediaRecorder
+      }
     }
-    const SpeechRecognitionAPI = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    const recognition = new SpeechRecognitionAPI();
-    recognition.lang = language === "fr" ? "fr-FR" : "en-US";
-    recognition.continuous = false;
-    recognition.interimResults = false;
-    recognition.onresult = (event: any) => {
-      const transcript = event.results[0][0].transcript;
-      setCommand((prev: string) => prev ? `${prev} ${transcript}` : transcript);
-    };
-    recognition.onend = () => setIsListening(false);
-    recognition.onerror = () => { setIsListening(false); toast.error("Erreur de reconnaissance vocale"); };
-    recognitionRef.current = recognition;
-    recognition.start();
-    setIsListening(true);
+
+    // MediaRecorder + Whisper fallback
+    await startMediaRecorder();
+  }, [voiceMode, language]);
+
+  const startMediaRecorder = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunksRef.current = [];
+      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
+        ? "audio/webm;codecs=opus"
+        : MediaRecorder.isTypeSupported("audio/webm")
+        ? "audio/webm"
+        : "audio/mp4";
+      const recorder = new MediaRecorder(stream, { mimeType });
+      mediaRecorderRef.current = recorder;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(t => t.stop());
+        setVoiceMode("transcribing");
+        setIsListening(false);
+        try {
+          const blob = new Blob(audioChunksRef.current, { type: mimeType.split(";")[0] });
+          const arrayBuffer = await blob.arrayBuffer();
+          const uint8 = new Uint8Array(arrayBuffer);
+          let binary = "";
+          for (let i = 0; i < uint8.length; i++) binary += String.fromCharCode(uint8[i]);
+          const base64 = btoa(binary);
+          const result = await transcribeAndAnalyze.mutateAsync({
+            audioBase64: base64,
+            mimeType: mimeType.split(";")[0],
+            language: language as "fr" | "en",
+          });
+          if (result.transcript) {
+            setCommand(result.transcript);
+            const ops: ConfirmedOp[] = result.operations.map((op: any) => ({
+              ...op,
+              selected: op.matched || op.isNewProduct,
+            }));
+            setDetectedOps(ops);
+            if (ops.length === 0) toast.info(t("aiNoOperations"));
+          } else {
+            toast.info(language === "fr" ? "Aucune parole détectée. Réessayez." : "No speech detected. Try again.");
+          }
+        } catch {
+          toast.error(language === "fr" ? "Erreur de transcription vocale." : "Voice transcription error.");
+        } finally {
+          setVoiceMode("idle");
+        }
+      };
+
+      recorder.start();
+      setVoiceMode("recording");
+      setIsListening(true);
+    } catch {
+      toast.error(language === "fr"
+        ? "Impossible d'accéder au microphone. Vérifiez les permissions."
+        : "Cannot access microphone. Check permissions.");
+      setVoiceMode("idle");
+    }
   };
 
+  // Ref to handleAnalyzeCommand to avoid stale closure in toggleVoice
+  const handleAnalyzeCommandRef = useRef<((cmd?: string) => void) | null>(null);
+
   // ─── Analyze text command ────────────────────────────────────────────────────
-  const handleAnalyzeCommand = async () => {
-    if (!command.trim()) return;
+  const handleAnalyzeCommand = useCallback(async (overrideCmd?: string) => {
+    const cmd = (overrideCmd ?? command).trim();
+    if (!cmd) return;
     setDetectedOps(null);
     try {
-      const result = await analyzeCommand.mutateAsync({ command: command.trim(), language });
+      const result = await analyzeCommand.mutateAsync({ command: cmd, language });
       const ops: ConfirmedOp[] = result.operations.map((op: any) => ({
         ...op,
         selected: op.matched || op.isNewProduct,
@@ -247,7 +348,12 @@ export default function AssistantIA() {
     } catch {
       toast.error(t("error"));
     }
-  };
+  }, [command, language, analyzeCommand, t]);
+
+  // Keep ref in sync so toggleVoice can call it without stale closure
+  useEffect(() => {
+    handleAnalyzeCommandRef.current = handleAnalyzeCommand;
+  }, [handleAnalyzeCommand]);
 
   // ─── Apply confirmed operations ──────────────────────────────────────────────
   const handleApply = async (ops: ConfirmedOp[], source: "command" | "file") => {
@@ -519,8 +625,8 @@ export default function AssistantIA() {
                   )}
                   <Button
                     className="flex-1 h-11 rounded-xl font-semibold"
-                    onClick={handleAnalyzeCommand}
-                    disabled={!command.trim() || isAnalyzingCmd}
+                    onClick={() => handleAnalyzeCommand()}
+                    disabled={!command.trim() || isAnalyzingCmd || voiceMode === "transcribing"}
                   >
                     {isAnalyzingCmd
                       ? <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t("aiAnalyzing")}</>
@@ -528,10 +634,16 @@ export default function AssistantIA() {
                     }
                   </Button>
                 </div>
-                {isListening && (
+                {voiceMode === "recording" && (
                   <div className="flex items-center gap-2 text-sm text-red-600">
                     <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-                    {language === "fr" ? "Écoute en cours... Parlez maintenant" : "Listening... Speak now"}
+                    {language === "fr" ? "Écoute en cours... Parlez, puis cliquez ⇧ pour arrêter" : "Listening... Speak, then click ⇧ to stop"}
+                  </div>
+                )}
+                {voiceMode === "transcribing" && (
+                  <div className="flex items-center gap-2 text-sm text-blue-600">
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {language === "fr" ? "Transcription en cours..." : "Transcribing..."}
                   </div>
                 )}
               </CardContent>

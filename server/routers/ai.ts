@@ -3,6 +3,8 @@ import { protectedProcedure, router } from "../_core/trpc";
 import { invokeLLM } from "../_core/llm";
 import * as db from "../db";
 import { TRPCError } from "@trpc/server";
+import { transcribeAudio } from "../_core/voiceTranscription";
+import { storagePut } from "../storage";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -426,6 +428,59 @@ Rules:
       const operations: DetectedOperation[] = parsed.operations || [];
 
       return {
+        operations,
+        existingOps: operations.filter(op => !op.isNewProduct),
+        newProductOps: operations.filter(op => op.isNewProduct),
+      };
+    }),
+
+  /**
+   * Transcribe voice audio and analyze the command.
+   * Accepts a base64-encoded audio blob (webm/mp4/wav/ogg).
+   */
+  transcribeAndAnalyze: protectedProcedure
+    .input(z.object({
+      audioBase64: z.string().min(1),
+      mimeType: z.string().default("audio/webm"),
+      language: z.enum(["fr", "en"]).default("fr"),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      // 1. Decode base64 audio and upload to S3
+      const audioBuffer = Buffer.from(input.audioBase64, "base64");
+      const ext = input.mimeType.includes("mp4") ? "mp4"
+        : input.mimeType.includes("wav") ? "wav"
+        : input.mimeType.includes("ogg") ? "ogg"
+        : "webm";
+      const fileKey = `voice/${ctx.user.id}-${Date.now()}.${ext}`;
+      const { url: audioUrl } = await storagePut(fileKey, audioBuffer, input.mimeType);
+
+      // 2. Transcribe with Whisper
+      const transcription = await transcribeAudio({
+        audioUrl,
+        language: input.language,
+        prompt: input.language === "fr"
+          ? "Commande de gestion de stock en français"
+          : "Stock management command in English",
+      });
+
+      if ("error" in transcription) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: transcription.error,
+        });
+      }
+
+      const transcript = transcription.text?.trim() ?? "";
+      if (!transcript) {
+        return { transcript: "", operations: [], existingOps: [], newProductOps: [] };
+      }
+
+      // 3. Analyze the transcribed text as a stock command
+      const userProducts = await db.getUserProducts(ctx.user.id);
+      const operations = await parseNaturalCommand(transcript, userProducts, input.language);
+
+      return {
+        transcript,
         operations,
         existingOps: operations.filter(op => !op.isNewProduct),
         newProductOps: operations.filter(op => op.isNewProduct),

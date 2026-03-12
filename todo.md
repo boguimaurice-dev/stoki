@@ -216,3 +216,12 @@
 - [x] PDF professionnel : en-tête bleu STOKI, infos générales, 3 boîtes statistiques, analyse bilingue, pied de page
 - [x] Navigation : bouton "Historique des rapports" dans Paramètres, route /reports dans App.tsx
 - [x] Tests unitaires : 18 tests (structure, helpers DB, logique PDF, calcul période, messages bilingues)
+
+### Bug : Microphone Assistant IA
+- [x] Diagnostiqué : Web Speech API ne déclenchait pas l'analyse automatiquement + bloquage en environnement proxy
+- [x] Ajout procédure tRPC ai.transcribeAndAnalyze (upload S3 + Whisper + analyse IA en une seule étape)
+- [x] Implémenté MediaRecorder + Whisper comme système principal (fonctionne sur tous les navigateurs)
+- [x] Web Speech API conservée comme tentative initiale avec fallback automatique sur MediaRecorder
+- [x] Auto-soumission après reconnaissance vocale (plus besoin de cliquer Analyser)
+- [x] Indicateurs visuels : animation rouge (enregistrement) et spinner bleu (transcription)
+- [x] Gestion des erreurs : message si micro refusé ou transcription vide
