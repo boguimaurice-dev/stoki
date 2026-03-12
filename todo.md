@@ -138,3 +138,14 @@
 - [x] Fournisseurs accessibles via menu "Plus" dans MobileNav
 - [x] Abonnement accessible via menu "Plus" dans MobileNav
 - [x] Réorganisation navigation : Dashboard, Produits, IA, Inventaire, Notifications + menu Plus
+
+### Webhooks Paystack (Automatisation Paiements)
+- [x] Endpoint HTTP POST /api/paystack/webhook avec vérification signature HMAC-SHA512
+- [x] Gestion événement charge.success : activation abonnement
+- [x] Gestion événement subscription.create : création abonnement récurrent
+- [x] Gestion événement subscription.not_renew : désactivation abonnement
+- [x] Gestion événement invoice.payment_failed : notification échec paiement
+- [x] Notification in-app au commerçant après activation/échec
+- [x] Frontend : rafraîchissement automatique du statut d'abonnement
+- [x] Tests unitaires pour la logique webhook (79 tests passés)
+- [x] Documentation URL webhook pour configuration dans le tableau de bord Paystack

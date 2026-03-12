@@ -61,8 +61,9 @@ export type InsertStockMovement = typeof stockMovements.$inferInsert;
 export const notifications = mysqlTable("notifications", {
   id: int("id").autoincrement().primaryKey(),
   userId: int("userId").notNull(),
-  productId: int("productId").notNull(),
-  type: mysqlEnum("type", ["LOW_STOCK", "OUT_OF_STOCK"]).notNull(),
+  productId: int("productId"),
+  type: mysqlEnum("type", ["LOW_STOCK", "OUT_OF_STOCK", "system"]).notNull(),
+  title: varchar("title", { length: 255 }),
   message: text("message").notNull(),
   isRead: int("isRead").notNull().default(0),
   createdAt: timestamp("createdAt").defaultNow().notNull(),

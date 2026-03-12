@@ -7,6 +7,7 @@ import { registerOAuthRoutes } from "./oauth";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { paystackWebhookHandler } from "../paystack-webhook";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -35,6 +36,25 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
+  // Paystack webhook - MUST be registered BEFORE json middleware to get raw body
+  // We use express.raw for this specific route to verify HMAC signature
+  app.post(
+    "/api/paystack/webhook",
+    express.raw({ type: "application/json" }),
+    (req, res, next) => {
+      // Parse raw body back to JSON for the handler
+      if (Buffer.isBuffer(req.body)) {
+        try {
+          req.body = JSON.parse(req.body.toString());
+        } catch {
+          res.status(400).json({ error: "Invalid JSON" });
+          return;
+        }
+      }
+      next();
+    },
+    paystackWebhookHandler
+  );
   // tRPC API
   app.use(
     "/api/trpc",

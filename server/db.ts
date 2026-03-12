@@ -393,3 +393,20 @@ export async function upsertSubscription(sub: InsertSubscription) {
     },
   });
 }
+
+export async function getUserById(id: number) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select().from(users).where(eq(users.id, id)).limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}
+
+export async function getUserByPaystackCustomerCode(customerCode: string) {
+  const db = await getDb();
+  if (!db) return undefined;
+  const result = await db.select({ userId: subscriptions.userId })
+    .from(subscriptions)
+    .where(eq(subscriptions.paystackCustomerCode, customerCode))
+    .limit(1);
+  return result.length > 0 ? result[0] : undefined;
+}

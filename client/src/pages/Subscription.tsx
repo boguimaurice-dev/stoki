@@ -16,7 +16,13 @@ export default function Subscription() {
   const [selectedPlan, setSelectedPlan] = useState<"monthly" | "quarterly">("monthly");
   const [isVerifying, setIsVerifying] = useState(false);
 
-  const { data: subStatus, isLoading, refetch } = trpc.subscriptions.getStatus.useQuery();
+  const { data: subStatus, isLoading, refetch } = trpc.subscriptions.getStatus.useQuery(
+    undefined,
+    {
+      // Rafraîchir toutes les 30 secondes pour détecter les activations webhook
+      refetchInterval: 30_000,
+    }
+  );
   const initPayment = trpc.subscriptions.initializePayment.useMutation();
   const verifyPayment = trpc.subscriptions.verifyPayment.useMutation();
 
@@ -34,6 +40,8 @@ export default function Subscription() {
           window.history.replaceState({}, "", "/subscription");
         })
         .catch(() => {
+          // Paiement peut avoir été activé via webhook, on rafraîchit quand même
+          refetch();
           toast.error(t("paymentFailed"));
         })
         .finally(() => setIsVerifying(false));
