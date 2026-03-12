@@ -97,7 +97,39 @@ export async function getUserProducts(userId: number) {
   const db = await getDb();
   if (!db) return [];
   
-  return db.select().from(products).where(eq(products.userId, userId)).orderBy(desc(products.updatedAt));
+  // Récupérer les produits avec le compte de fournisseurs associés
+  const rows = await db
+    .select({
+      id: products.id,
+      userId: products.userId,
+      name: products.name,
+      quantity: products.quantity,
+      alertThreshold: products.alertThreshold,
+      unit: products.unit,
+      purchasePrice: products.purchasePrice,
+      salePrice: products.salePrice,
+      createdAt: products.createdAt,
+      updatedAt: products.updatedAt,
+      supplierCount: sql<number>`CAST(COUNT(${productSuppliers.id}) AS UNSIGNED)`,
+    })
+    .from(products)
+    .leftJoin(productSuppliers, eq(productSuppliers.productId, products.id))
+    .where(eq(products.userId, userId))
+    .groupBy(
+      products.id,
+      products.userId,
+      products.name,
+      products.quantity,
+      products.alertThreshold,
+      products.unit,
+      products.purchasePrice,
+      products.salePrice,
+      products.createdAt,
+      products.updatedAt
+    )
+    .orderBy(desc(products.updatedAt));
+  
+  return rows;
 }
 
 export async function getProductById(productId: number, userId: number) {

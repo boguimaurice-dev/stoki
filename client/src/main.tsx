@@ -8,7 +8,29 @@ import App from "./App";
 import { getLoginUrl } from "./const";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      // Retry automatique pour les erreurs réseau (ex: hibernation sandbox ou coupure temporaire)
+      retry: (failureCount, error) => {
+        // Ne pas retenter les erreurs d'authentification
+        if (error instanceof TRPCClientError && error.message === UNAUTHED_ERR_MSG) return false;
+        // Ne pas retenter les erreurs 4xx (sauf 429 Too Many Requests)
+        if (
+          error instanceof TRPCClientError &&
+          error.data?.httpStatus &&
+          error.data.httpStatus >= 400 &&
+          error.data.httpStatus < 500 &&
+          error.data.httpStatus !== 429
+        ) return false;
+        // Retenter jusqu'à 3 fois pour les erreurs réseau / 5xx
+        return failureCount < 3;
+      },
+      retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 10000),
+      staleTime: 30_000,
+    },
+  },
+});
 
 const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (!(error instanceof TRPCClientError)) return;
