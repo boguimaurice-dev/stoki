@@ -227,6 +227,18 @@ export const translations = {
     paymentSuccess: "Paiement réussi ! Votre abonnement est actif.",
     paymentFailed: "Paiement échoué. Veuillez réessayer.",
     verifyingPayment: "Vérification du paiement...",
+
+    // WhatsApp Commande Fournisseur
+    whatsappOrder: "Commander via WhatsApp",
+    whatsappNoSupplier: "Aucun fournisseur lié à ce produit",
+    whatsappNoPhone: "Ce fournisseur n'a pas de numéro de téléphone",
+    whatsappModalTitle: "Envoyer une commande",
+    whatsappModalDesc: "Un message pré-rempli sera envoyé via WhatsApp au fournisseur sélectionné.",
+    whatsappSupplier: "Fournisseur",
+    whatsappQuantityToOrder: "Quantité à commander",
+    whatsappSend: "Ouvrir WhatsApp",
+    whatsappMessagePreview: "Aperçu du message",
+    whatsappSelectSupplier: "Sélectionner un fournisseur",
   },
 
   en: {
@@ -455,6 +467,18 @@ export const translations = {
     paymentSuccess: "Payment successful! Your subscription is now active.",
     paymentFailed: "Payment failed. Please try again.",
     verifyingPayment: "Verifying payment...",
+
+    // WhatsApp Supplier Order
+    whatsappOrder: "Order via WhatsApp",
+    whatsappNoSupplier: "No supplier linked to this product",
+    whatsappNoPhone: "This supplier has no phone number",
+    whatsappModalTitle: "Send an order",
+    whatsappModalDesc: "A pre-filled message will be sent via WhatsApp to the selected supplier.",
+    whatsappSupplier: "Supplier",
+    whatsappQuantityToOrder: "Quantity to order",
+    whatsappSend: "Open WhatsApp",
+    whatsappMessagePreview: "Message preview",
+    whatsappSelectSupplier: "Select a supplier",
   },
 
 };

@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Loader2, Package, AlertTriangle, CheckCircle, Plus, Minus, TrendingDown, Clock, Info } from "lucide-react";
+import WhatsAppOrderButton from "@/components/WhatsAppOrderButton";
 import { Link } from "wouter";
 import { toast } from "sonner";
 import type { translations } from "@/lib/i18n";
@@ -156,6 +157,14 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 ml-2">
+                  <WhatsAppOrderButton
+                    productId={f.productId}
+                    productName={f.productName}
+                    currentQuantity={f.currentQuantity}
+                    alertThreshold={f.alertThreshold}
+                    unit={f.unit}
+                    size="icon"
+                  />
                   <Button
                     size="icon"
                     variant="outline"
@@ -197,6 +206,14 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 ml-2">
+                  <WhatsAppOrderButton
+                    productId={product.id}
+                    productName={product.name}
+                    currentQuantity={product.quantity}
+                    alertThreshold={product.alertThreshold}
+                    unit={product.unit}
+                    size="icon"
+                  />
                   <Button size="icon" variant="outline" onClick={() => handleQuickAdjust(product.id, 1)}>
                     <Plus className="w-4 h-4" />
                   </Button>
@@ -235,6 +252,14 @@ export default function Dashboard() {
                   </div>
                 </div>
                 <div className="flex items-center gap-2 ml-2">
+                  <WhatsAppOrderButton
+                    productId={product.id}
+                    productName={product.name}
+                    currentQuantity={product.quantity}
+                    alertThreshold={product.alertThreshold}
+                    unit={product.unit}
+                    size="icon"
+                  />
                   <Button size="icon" variant="outline" onClick={() => handleQuickAdjust(product.id, -1)} disabled={product.quantity === 0}>
                     <Minus className="w-4 h-4" />
                   </Button>

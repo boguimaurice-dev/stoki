@@ -149,3 +149,14 @@
 - [x] Frontend : rafraîchissement automatique du statut d'abonnement
 - [x] Tests unitaires pour la logique webhook (79 tests passés)
 - [x] Documentation URL webhook pour configuration dans le tableau de bord Paystack
+
+### Bouton WhatsApp Commande Fournisseur
+- [x] Frontend : composant WhatsAppOrderButton réutilisable avec modal de confirmation
+- [x] Frontend : bouton WhatsApp sur les cartes produits en rupture (tableau de bord)
+- [x] Frontend : bouton WhatsApp sur les prévisions urgentes (section violette)
+- [x] Frontend : bouton WhatsApp sur les produits stock bas (section orange)
+- [x] Frontend : génération du lien wa.me avec message pré-rempli (produit, quantité suggérée, unité)
+- [x] Frontend : modal de confirmation avec aperçu du message avant envoi
+- [x] Frontend : sélection automatique du fournisseur préféré
+- [x] Frontend : nettoyage du numéro de téléphone et préfixe international Côte d'Ivoire (+225)
+- [x] Traductions i18n pour les nouvelles clés (FR + EN)
