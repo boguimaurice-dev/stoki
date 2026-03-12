@@ -6,7 +6,6 @@ import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { LanguageProvider } from "./contexts/LanguageContext";
 import { useAuth } from "@/_core/hooks/useAuth";
-import { getLoginUrl } from "./const";
 import MobileNav from "./components/MobileNav";
 import Dashboard from "./pages/Dashboard";
 import Products from "./pages/Products";
@@ -19,10 +18,13 @@ import AssistantIA from "./pages/AssistantIA";
 import InventaireRapide from "./pages/InventaireRapide";
 import Suppliers from "./pages/Suppliers";
 import Subscription from "./pages/Subscription";
+import Feedback from "./pages/Feedback";
+import LandingPage from "./pages/LandingPage";
 import { Loader2 } from "lucide-react";
 
-function AuthGuard({ children }: { children: React.ReactNode }) {
+function AppContent() {
   const { isAuthenticated, loading } = useAuth();
+  const { showOnboarding, completeOnboarding } = useOnboarding();
 
   if (loading) {
     return (
@@ -32,18 +34,12 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Utilisateur non connecté → landing page publique
   if (!isAuthenticated) {
-    window.location.href = getLoginUrl();
-    return null;
+    return <LandingPage />;
   }
 
-  return <>{children}</>;
-}
-
-function AppContent() {
-  const { showOnboarding, completeOnboarding } = useOnboarding();
-
-  // Show onboarding tutorial on first login
+  // Onboarding tutorial (first login)
   if (showOnboarding) {
     return <OnboardingTutorial onComplete={completeOnboarding} />;
   }
@@ -62,19 +58,12 @@ function AppContent() {
         <Route path="/inventaire" component={InventaireRapide} />
         <Route path="/suppliers" component={Suppliers} />
         <Route path="/subscription" component={Subscription} />
+        <Route path="/feedback" component={Feedback} />
         <Route path="/404" component={NotFound} />
         <Route component={NotFound} />
       </Switch>
       <MobileNav />
     </div>
-  );
-}
-
-function Router() {
-  return (
-    <AuthGuard>
-      <AppContent />
-    </AuthGuard>
   );
 }
 
@@ -85,7 +74,7 @@ function App() {
         <LanguageProvider>
           <TooltipProvider>
             <Toaster />
-            <Router />
+            <AppContent />
           </TooltipProvider>
         </LanguageProvider>
       </ThemeProvider>

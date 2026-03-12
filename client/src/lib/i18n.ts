@@ -239,6 +239,36 @@ export const translations = {
     whatsappSend: "Ouvrir WhatsApp",
     whatsappMessagePreview: "Aperçu du message",
     whatsappSelectSupplier: "Sélectionner un fournisseur",
+
+    // Filtres produits
+    allProducts: "Tous les produits",
+    withSupplier: "Avec fournisseur",
+    withoutSupplier: "Sans fournisseur",
+
+    // Feedback utilisateurs
+    feedback: "Suggestions & Avis",
+    feedbackTitle: "Votre avis compte !",
+    feedbackDesc: "Aidez-nous à améliorer STOKI en partageant vos suggestions, commentaires ou signalements.",
+    feedbackType: "Type de retour",
+    feedbackSuggestion: "Suggestion",
+    feedbackBug: "Signaler un bug",
+    feedbackCompliment: "Compliment",
+    feedbackOther: "Autre",
+    feedbackMessage: "Votre message",
+    feedbackMessagePlaceholder: "Décrivez votre suggestion ou problème...",
+    feedbackRating: "Note générale",
+    feedbackSubmit: "Envoyer mon avis",
+    feedbackSubmitted: "Merci pour votre retour !",
+    feedbackError: "Erreur lors de l'envoi. Veuillez réessayer.",
+    feedbackHistory: "Mes retours précédents",
+    feedbackNoHistory: "Aucun retour envoyé pour l'instant.",
+    feedbackAdmin: "Tous les retours (Admin)",
+
+    // Rapport hebdomadaire
+    weeklyReport: "Rapport hebdomadaire",
+    weeklyReportTitle: "Résumé de la semaine",
+    weeklyReportMovements: "mouvements cette semaine",
+    weeklyReportAlerts: "produits en alerte",
   },
 
   en: {
@@ -479,6 +509,36 @@ export const translations = {
     whatsappSend: "Open WhatsApp",
     whatsappMessagePreview: "Message preview",
     whatsappSelectSupplier: "Select a supplier",
+
+    // Product filters
+    allProducts: "All products",
+    withSupplier: "With supplier",
+    withoutSupplier: "Without supplier",
+
+    // User feedback
+    feedback: "Suggestions & Reviews",
+    feedbackTitle: "Your opinion matters!",
+    feedbackDesc: "Help us improve STOKI by sharing your suggestions, comments, or reports.",
+    feedbackType: "Feedback type",
+    feedbackSuggestion: "Suggestion",
+    feedbackBug: "Report a bug",
+    feedbackCompliment: "Compliment",
+    feedbackOther: "Other",
+    feedbackMessage: "Your message",
+    feedbackMessagePlaceholder: "Describe your suggestion or issue...",
+    feedbackRating: "Overall rating",
+    feedbackSubmit: "Send feedback",
+    feedbackSubmitted: "Thank you for your feedback!",
+    feedbackError: "Error sending. Please try again.",
+    feedbackHistory: "My previous feedback",
+    feedbackNoHistory: "No feedback sent yet.",
+    feedbackAdmin: "All feedback (Admin)",
+
+    // Weekly report
+    weeklyReport: "Weekly report",
+    weeklyReportTitle: "Week summary",
+    weeklyReportMovements: "movements this week",
+    weeklyReportAlerts: "products in alert",
   },
 
 };

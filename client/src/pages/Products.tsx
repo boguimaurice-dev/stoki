@@ -27,15 +27,21 @@ export default function Products() {
   const [searchQuery, setSearchQuery] = useState("");
   const [deleteId, setDeleteId] = useState<number | null>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [filterSupplier, setFilterSupplier] = useState<"all" | "with_supplier" | "without_supplier">("all");
 
   const { data: products, isLoading } = trpc.products.list.useQuery();
   const adjustStockMutation = trpc.products.adjustStock.useMutation();
   const deleteProductMutation = trpc.products.delete.useMutation();
   const utils = trpc.useUtils();
 
-  const filteredProducts = products?.filter((p) =>
-    p.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const filteredProducts = products?.filter((p) => {
+    const matchesSearch = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesFilter =
+      filterSupplier === "all" ||
+      (filterSupplier === "with_supplier" && (p as any).supplierCount > 0) ||
+      (filterSupplier === "without_supplier" && !(p as any).supplierCount);
+    return matchesSearch && matchesFilter;
+  });
 
   const handleQuickAdjust = async (productId: number, adjustment: number) => {
     try {
@@ -160,6 +166,23 @@ export default function Products() {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 h-12 text-base"
         />
+      </div>
+
+      {/* Filters */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {(["all", "with_supplier", "without_supplier"] as const).map((f) => (
+          <button
+            key={f}
+            onClick={() => setFilterSupplier(f)}
+            className={`px-3 py-1.5 rounded-full text-sm font-medium whitespace-nowrap border transition-colors ${
+              filterSupplier === f
+                ? "bg-primary text-primary-foreground border-primary"
+                : "bg-background text-muted-foreground border-border hover:border-primary/50"
+            }`}
+          >
+            {f === "all" ? t("allProducts") : f === "with_supplier" ? t("withSupplier") : t("withoutSupplier")}
+          </button>
+        ))}
       </div>
 
       {/* Products List */}

@@ -6,6 +6,7 @@ import { z } from "zod";
 import * as db from "./db";
 import { TRPCError } from "@trpc/server";
 import { aiRouter } from "./routers/ai";
+import { notifyOwner } from "./_core/notification";
 
 export const appRouter = router({
   system: systemRouter,
@@ -485,6 +486,45 @@ export const appRouter = router({
         return { success: true, plan, endDate };
       }),
   }),
-});
 
+  feedback: router({
+    submit: protectedProcedure
+      .input(z.object({
+        type: z.enum(["suggestion", "bug", "compliment", "other"]),
+        message: z.string().min(5).max(2000),
+        rating: z.number().int().min(1).max(5).optional(),
+      }))
+      .mutation(async ({ ctx, input }) => {
+        await db.createFeedback({
+          userId: ctx.user.id,
+          type: input.type,
+          message: input.message,
+          rating: input.rating,
+        });
+        await notifyOwner({
+          title: `Nouveau feedback STOKI - ${input.type}`,
+          content: `De: ${ctx.user.name || ctx.user.email || 'Utilisateur'} | Note: ${input.rating ?? 'N/A'}/5\n\n${input.message}`,
+        });
+        return { success: true };
+      }),
+
+    myFeedbacks: protectedProcedure.query(async ({ ctx }) => {
+      return db.getUserFeedbacks(ctx.user.id);
+    }),
+
+    listAll: protectedProcedure.query(async ({ ctx }) => {
+      if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+      return db.getAllFeedbacks();
+    }),
+
+    updateStatus: protectedProcedure
+      .input(z.object({ id: z.number(), status: z.enum(["pending", "reviewed", "resolved"]) }))
+      .mutation(async ({ ctx, input }) => {
+        if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
+        await db.updateFeedbackStatus(input.id, input.status);
+        return { success: true };
+      }),
+  }),
+
+});
 export type AppRouter = typeof appRouter;

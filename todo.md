@@ -163,3 +163,37 @@
 
 ### Bouton WhatsApp sur la Page Produits
 - [x] Intégrer WhatsAppOrderButton dans la liste des produits (page /products)
+
+### Filtre Fournisseur sur la Page Produits
+- [ ] Ajouter filtre "Avec fournisseur" dans la barre de filtres de la page Produits
+- [ ] Backend : inclure le compte de fournisseurs dans la liste des produits
+
+### Module Feedback Utilisateurs
+- [x] Schéma DB : table `feedbacks` (id, userId, type, message, rating, status, createdAt)
+- [x] Backend : procédures tRPC submit, myFeedbacks, listAll (admin), updateStatus
+- [x] Page Feedback accessible depuis le menu Plus et les Paramètres
+- [x] Interface utilisateur : formulaire avec type, message, note étoiles
+- [x] Historique des feedbacks envoyés par l'utilisateur
+- [x] Traductions i18n pour le module feedback (FR + EN)
+- [x] Notification owner lors d'un nouveau feedback
+- [x] Tests unitaires (14 tests)
+
+### Rapport Hebdomadaire Automatique
+- [x] Backend : fonction generateWeeklyReports (mouvements semaine, produits en alerte, total produits)
+- [x] Scheduler : vérification toutes les heures, rapport généré chaque lundi à 7h UTC
+- [x] Notification in-app avec résumé bilingue (FR/EN) par utilisateur
+- [x] Anti-doublon : clé de date pour éviter les rapports multiples le même jour
+- [x] Notification owner après génération des rapports
+- [x] Tests unitaires (9 tests)
+
+### Landing Page Publique
+- [x] Page d'accueil publique (route /) avec hero section bilingue
+- [x] Section problème (4 douleurs identifiées)
+- [x] Section 6 fonctionnalités clés avec icônes
+- [x] Section "Comment ça marche" (4 étapes)
+- [x] Section tarifs (Gratuit, Mensuel 2000 FCFA, Trimestriel 5000 FCFA)
+- [x] Section témoignages (3 commerçants Abidjan)
+- [x] CTA final "Commencer gratuitement"
+- [x] Navigation sticky avec sélecteur de langue FR/EN
+- [x] Design responsive mobile-first
+- [x] Affichage automatique si non connecté (App.tsx)

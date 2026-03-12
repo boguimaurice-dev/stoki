@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription } from "../drizzle/schema";
+import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -409,4 +409,35 @@ export async function getUserByPaystackCustomerCode(customerCode: string) {
     .where(eq(subscriptions.paystackCustomerCode, customerCode))
     .limit(1);
   return result.length > 0 ? result[0] : undefined;
+}
+
+// ─── Feedbacks helpers ────────────────────────────────────────────────────────
+
+export async function createFeedback(data: { userId: number; type: "suggestion" | "bug" | "compliment" | "other"; message: string; rating?: number }): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.insert(feedbacks).values({
+    userId: data.userId,
+    type: data.type,
+    message: data.message,
+    rating: data.rating ?? null,
+  });
+}
+
+export async function getUserFeedbacks(userId: number) {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(feedbacks).where(eq(feedbacks.userId, userId)).orderBy(desc(feedbacks.createdAt));
+}
+
+export async function getAllFeedbacks() {
+  const db = await getDb();
+  if (!db) return [];
+  return db.select().from(feedbacks).orderBy(desc(feedbacks.createdAt));
+}
+
+export async function updateFeedbackStatus(id: number, status: "pending" | "reviewed" | "resolved"): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  await db.update(feedbacks).set({ status }).where(eq(feedbacks.id, id));
 }

@@ -36,6 +36,13 @@
       "when": 1773289404351,
       "tag": "0004_melted_bug",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "5",
+      "when": 1773292279929,
+      "tag": "0005_lovely_roulette",
+      "breakpoints": true
     }
   ]
 }
