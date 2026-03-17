@@ -12,6 +12,7 @@ import {
   BarChart2,
   Loader2,
   ClipboardList,
+  BookOpen,
 } from "lucide-react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
@@ -108,6 +109,18 @@ export default function Settings() {
             <Button variant="outline" className="w-full" size="lg">
               <ClipboardList className="w-5 h-5 mr-2" />
               {language === "fr" ? "Historique des rapports" : "Reports History"}
+            </Button>
+          </Link>
+        </CardContent>
+      </Card>
+
+      {/* Cahier de caisse */}
+      <Card>
+        <CardContent className="p-4">
+          <Link href="/journal">
+            <Button variant="outline" className="w-full" size="lg">
+              <BookOpen className="w-5 h-5 mr-2" />
+              {language === "fr" ? "Cahier de caisse" : "Cash Book"}
             </Button>
           </Link>
         </CardContent>

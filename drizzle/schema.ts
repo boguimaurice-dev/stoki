@@ -159,3 +159,26 @@ export const reports = mysqlTable("reports", {
 
 export type Report = typeof reports.$inferSelect;
 export type InsertReport = typeof reports.$inferInsert;
+
+/**
+ * JournalEntries table - cahier de caisse automatique (toutes les opérations de stock)
+ */
+export const journalEntries = mysqlTable("journalEntries", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  productId: int("productId"),
+  productName: varchar("productName", { length: 255 }).notNull(),
+  productUnit: varchar("productUnit", { length: 50 }).default("pièce"),
+  operationType: mysqlEnum("operationType", ["IN", "OUT", "ADJUSTMENT", "INVENTORY"]).notNull(),
+  quantity: int("quantity").notNull(),
+  unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }),
+  totalValue: decimal("totalValue", { precision: 12, scale: 2 }),
+  balanceBefore: int("balanceBefore").notNull().default(0),
+  balanceAfter: int("balanceAfter").notNull().default(0),
+  source: varchar("source", { length: 50 }).default("manual"),
+  note: text("note"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type JournalEntry = typeof journalEntries.$inferSelect;
+export type InsertJournalEntry = typeof journalEntries.$inferInsert;

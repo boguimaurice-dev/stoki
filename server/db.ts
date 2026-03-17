@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback, reports, InsertReport } from "../drizzle/schema";
+import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback, reports, InsertReport, journalEntries, InsertJournalEntry } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
@@ -493,4 +493,92 @@ export async function getReportById(id: number, userId: number) {
   if (!db) return undefined;
   const result = await db.select().from(reports).where(and(eq(reports.id, id), eq(reports.userId, userId))).limit(1);
   return result.length > 0 ? result[0] : undefined;
+}
+
+// ─── Journal helpers ──────────────────────────────────────────────────────────
+
+export async function addJournalEntry(data: InsertJournalEntry): Promise<number> {
+  const db = await getDb();
+  if (!db) throw new Error("Database not available");
+  const result = await db.insert(journalEntries).values(data);
+  return Number(result[0].insertId);
+}
+
+export async function getJournalEntries(
+  userId: number,
+  options: {
+    limit?: number;
+    offset?: number;
+    operationType?: "IN" | "OUT" | "ADJUSTMENT" | "INVENTORY";
+    source?: string;
+    productId?: number;
+    dateFrom?: Date;
+    dateTo?: Date;
+  } = {}
+) {
+  const db = await getDb();
+  if (!db) return [];
+  const { limit = 50, offset = 0, operationType, source, productId, dateFrom, dateTo } = options;
+
+  const conditions = [eq(journalEntries.userId, userId)];
+  if (operationType) conditions.push(eq(journalEntries.operationType, operationType));
+  if (source) conditions.push(eq(journalEntries.source, source));
+  if (productId) conditions.push(eq(journalEntries.productId, productId));
+  if (dateFrom) conditions.push(gte(journalEntries.createdAt, dateFrom));
+  if (dateTo) conditions.push(sql`${journalEntries.createdAt} <= ${dateTo}`);
+
+  return db
+    .select()
+    .from(journalEntries)
+    .where(and(...conditions))
+    .orderBy(desc(journalEntries.createdAt))
+    .limit(limit)
+    .offset(offset);
+}
+
+export async function getJournalStats(userId: number, dateFrom?: Date, dateTo?: Date) {
+  const db = await getDb();
+  if (!db) return { totalIn: 0, totalOut: 0, totalInValue: 0, totalOutValue: 0, entryCount: 0 };
+
+  const conditions = [eq(journalEntries.userId, userId)];
+  if (dateFrom) conditions.push(gte(journalEntries.createdAt, dateFrom));
+  if (dateTo) conditions.push(sql`${journalEntries.createdAt} <= ${dateTo}`);
+
+  const rows = await db
+    .select({
+      operationType: journalEntries.operationType,
+      totalQty: sql<number>`SUM(${journalEntries.quantity})`,
+      totalVal: sql<number>`SUM(COALESCE(${journalEntries.totalValue}, 0))`,
+      count: sql<number>`COUNT(*)`,
+    })
+    .from(journalEntries)
+    .where(and(...conditions))
+    .groupBy(journalEntries.operationType);
+
+  let totalIn = 0, totalOut = 0, totalInValue = 0, totalOutValue = 0, entryCount = 0;
+  for (const row of rows) {
+    entryCount += Number(row.count);
+    if (row.operationType === "IN") {
+      totalIn += Number(row.totalQty);
+      totalInValue += Number(row.totalVal);
+    } else if (row.operationType === "OUT") {
+      totalOut += Number(row.totalQty);
+      totalOutValue += Number(row.totalVal);
+    }
+  }
+  return { totalIn, totalOut, totalInValue, totalOutValue, entryCount };
+}
+
+export async function countJournalEntries(userId: number, options: { operationType?: "IN" | "OUT" | "ADJUSTMENT" | "INVENTORY"; source?: string; productId?: number; dateFrom?: Date; dateTo?: Date } = {}) {
+  const db = await getDb();
+  if (!db) return 0;
+  const { operationType, source, productId, dateFrom, dateTo } = options;
+  const conditions = [eq(journalEntries.userId, userId)];
+  if (operationType) conditions.push(eq(journalEntries.operationType, operationType));
+  if (source) conditions.push(eq(journalEntries.source, source));
+  if (productId) conditions.push(eq(journalEntries.productId, productId));
+  if (dateFrom) conditions.push(gte(journalEntries.createdAt, dateFrom));
+  if (dateTo) conditions.push(sql`${journalEntries.createdAt} <= ${dateTo}`);
+  const result = await db.select({ count: sql<number>`COUNT(*)` }).from(journalEntries).where(and(...conditions));
+  return Number(result[0]?.count ?? 0);
 }

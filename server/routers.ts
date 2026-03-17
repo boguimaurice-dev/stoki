@@ -73,6 +73,22 @@ export const appRouter = router({
             quantity: input.quantity,
             reason: "Initial stock",
           });
+          // ✉️ Alimentation automatique du cahier de caisse
+          const pp = purchasePrice && purchasePrice.trim() !== "" ? purchasePrice : null;
+          await db.addJournalEntry({
+            userId: ctx.user.id,
+            productId,
+            productName: input.name,
+            productUnit: input.unit ?? "pièce",
+            operationType: "IN",
+            quantity: input.quantity,
+            unitPrice: pp,
+            totalValue: pp ? String(Number(pp) * input.quantity) : null,
+            balanceBefore: 0,
+            balanceAfter: input.quantity,
+            source: "creation",
+            note: "Stock initial",
+          });
         }
 
         return { id: productId };
@@ -131,6 +147,25 @@ export const appRouter = router({
           reason: input.reason,
         });
 
+        // ✉️ Alimentation automatique du cahier de caisse
+        const opType = input.adjustment > 0 ? "IN" : "OUT";
+        const unitPrice = opType === "IN" ? product.purchasePrice : product.salePrice;
+        const qty = Math.abs(input.adjustment);
+        await db.addJournalEntry({
+          userId: ctx.user.id,
+          productId: input.id,
+          productName: product.name,
+          productUnit: product.unit ?? "pièce",
+          operationType: opType,
+          quantity: qty,
+          unitPrice: unitPrice ?? null,
+          totalValue: unitPrice ? String(Number(unitPrice) * qty) : null,
+          balanceBefore: product.quantity,
+          balanceAfter: newQuantity,
+          source: "manual",
+          note: input.reason ?? null,
+        });
+
         // Check if alert should be created
         if (newQuantity <= product.alertThreshold) {
           const type = newQuantity === 0 ? "OUT_OF_STOCK" : "LOW_STOCK";
@@ -176,6 +211,24 @@ export const appRouter = router({
               type: diff > 0 ? "IN" : "OUT",
               quantity: Math.abs(diff),
               reason: input.note || "Inventaire rapide",
+            });
+            // ✉️ Alimentation automatique du cahier de caisse
+            const invOpType = diff > 0 ? "INVENTORY" : "OUT";
+            const invUnitPrice = diff > 0 ? product.purchasePrice : product.salePrice;
+            const invQty = Math.abs(diff);
+            await db.addJournalEntry({
+              userId: ctx.user.id,
+              productId: update.id,
+              productName: product.name,
+              productUnit: product.unit ?? "pièce",
+              operationType: invOpType,
+              quantity: invQty,
+              unitPrice: invUnitPrice ?? null,
+              totalValue: invUnitPrice ? String(Number(invUnitPrice) * invQty) : null,
+              balanceBefore: update.previousQuantity,
+              balanceAfter: update.newQuantity,
+              source: "inventory",
+              note: input.note ?? "Inventaire rapide",
             });
           }
 
@@ -604,6 +657,70 @@ export const appRouter = router({
         if (ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN" });
         await db.updateFeedbackStatus(input.id, input.status);
         return { success: true };
+      }),
+  }),
+
+  // ─── Cahier de caisse / Journal des opérations ───────────────────────────────
+  journal: router({
+    list: protectedProcedure
+      .input(z.object({
+        limit: z.number().int().min(1).max(200).default(50),
+        offset: z.number().int().min(0).default(0),
+        operationType: z.enum(["IN", "OUT", "ADJUSTMENT", "INVENTORY"]).optional(),
+        source: z.string().optional(),
+        productId: z.number().int().optional(),
+        dateFrom: z.string().optional(),
+        dateTo: z.string().optional(),
+      }))
+      .query(async ({ ctx, input }) => {
+        const dateFrom = input.dateFrom ? new Date(input.dateFrom) : undefined;
+        const dateTo = input.dateTo ? new Date(input.dateTo) : undefined;
+        const entries = await db.getJournalEntries(ctx.user.id, {
+          limit: input.limit,
+          offset: input.offset,
+          operationType: input.operationType,
+          source: input.source,
+          productId: input.productId,
+          dateFrom,
+          dateTo,
+        });
+        const total = await db.countJournalEntries(ctx.user.id, {
+          operationType: input.operationType,
+          source: input.source,
+          productId: input.productId,
+          dateFrom,
+          dateTo,
+        });
+        return { entries, total };
+      }),
+
+    stats: protectedProcedure
+      .input(z.object({
+        dateFrom: z.string().optional(),
+        dateTo: z.string().optional(),
+      }))
+      .query(async ({ ctx, input }) => {
+        const dateFrom = input.dateFrom ? new Date(input.dateFrom) : undefined;
+        const dateTo = input.dateTo ? new Date(input.dateTo) : undefined;
+        return db.getJournalStats(ctx.user.id, dateFrom, dateTo);
+      }),
+
+    exportData: protectedProcedure
+      .input(z.object({
+        dateFrom: z.string().optional(),
+        dateTo: z.string().optional(),
+        operationType: z.enum(["IN", "OUT", "ADJUSTMENT", "INVENTORY"]).optional(),
+      }))
+      .query(async ({ ctx, input }) => {
+        const dateFrom = input.dateFrom ? new Date(input.dateFrom) : undefined;
+        const dateTo = input.dateTo ? new Date(input.dateTo) : undefined;
+        return db.getJournalEntries(ctx.user.id, {
+          limit: 5000,
+          offset: 0,
+          operationType: input.operationType,
+          dateFrom,
+          dateTo,
+        });
       }),
   }),
 

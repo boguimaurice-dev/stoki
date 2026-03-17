@@ -225,3 +225,18 @@
 - [x] Auto-soumission après reconnaissance vocale (plus besoin de cliquer Analyser)
 - [x] Indicateurs visuels : animation rouge (enregistrement) et spinner bleu (transcription)
 - [x] Gestion des erreurs : message si micro refusé ou transcription vide
+
+### Cahier de Caisse / Journal des Opérations
+- [x] Schéma DB : table `journalEntries` (15 colonnes : id, userId, productId, productName, productUnit, operationType, quantity, unitPrice, totalValue, balanceBefore, balanceAfter, source, note, createdAt)
+- [x] Migration DB : pnpm db:push (migration 0007 appliquée)
+- [x] Alimentation automatique : création produit (source=creation), ajustement manuel (source=manual), inventaire rapide (source=inventory)
+- [x] Backend : procédure tRPC journal.list (filtres : date, type, source, productId, pagination)
+- [x] Backend : procédure tRPC journal.stats (totaux entrées/sorties, valeurs, nb opérations)
+- [x] Backend : procédure tRPC journal.exportData (jusqu'à 5000 entrées pour export)
+- [x] Page Journal : tableau paginé (50/page) avec filtres date/type/source
+- [x] Page Journal : 4 cartes statistiques (entrées, sorties, solde net, nb opérations)
+- [x] Export CSV téléchargeable (BOM UTF-8 pour Excel, 11 colonnes)
+- [x] Export PDF paysage A4 (jsPDF, en-tête bleu, stats, tableau complet, pied de page)
+- [x] Navigation : bouton "Cahier de caisse" dans Paramètres, route /journal dans App.tsx
+- [x] Traductions i18n FR/EN inline dans tous les éléments
+- [x] 111 tests passés (0 erreur TypeScript)
