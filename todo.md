@@ -246,3 +246,11 @@
 - [x] Corrigé : normalisation de la réponse pour accepter plain text, verbose_json et json
 - [x] Champs manquants complétés automatiquement (task, language, duration, segments)
 - [x] Erreur de parsing JSON gérée proprement avec message détaillé
+
+### Intégration Paystack (Vérification & Amélioration)
+- [x] Vérifié : Paystack déjà complet (5 événements webhook, flux paiement, notifications)
+- [x] Stripe absent du projet (0 références)
+- [x] Flux paiement complet : initializePayment → Paystack checkout → verifyPayment → activation
+- [x] Webhook Paystack configuré (route /api/paystack/webhook, signature HMAC-SHA512)
+- [x] Amélioré : messages d'erreur bilingues, gestion erreurs Paystack not configured
+- [x] 111 tests passés (3 tests Paystack)

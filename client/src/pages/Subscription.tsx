@@ -10,7 +10,7 @@ import { toast } from "sonner";
 import { useLocation } from "wouter";
 
 export default function Subscription() {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { user } = useAuth();
   const [, setLocation] = useLocation();
   const [selectedPlan, setSelectedPlan] = useState<"monthly" | "quarterly">("monthly");
@@ -50,7 +50,7 @@ export default function Subscription() {
 
   const handleSubscribe = async () => {
     if (!user?.email) {
-      toast.error("Email requis pour le paiement. Veuillez mettre à jour votre profil.");
+      toast.error(language === "fr" ? "Email requis pour le paiement. Veuillez mettre à jour votre profil." : "Email required for payment. Please update your profile.");
       return;
     }
     try {
@@ -59,9 +59,18 @@ export default function Subscription() {
         email: user.email,
       });
       // Rediriger vers Paystack
-      window.location.href = result.authorizationUrl;
-    } catch {
-      toast.error(t("paymentFailed"));
+      if (result.authorizationUrl) {
+        window.location.href = result.authorizationUrl;
+      } else {
+        toast.error(language === "fr" ? "Erreur lors de l'initialisation du paiement" : "Error initializing payment");
+      }
+    } catch (error) {
+      const errorMsg = error instanceof Error ? error.message : "";
+      if (errorMsg.includes("Paystack not configured")) {
+        toast.error(language === "fr" ? "Paystack n'est pas configuré. Veuillez contacter l'administrateur." : "Paystack is not configured. Please contact administrator.");
+      } else {
+        toast.error(language === "fr" ? "Erreur lors du paiement. Veuillez réessayer." : "Payment error. Please try again.");
+      }
     }
   };
 
