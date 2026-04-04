@@ -240,3 +240,9 @@
 - [x] Navigation : bouton "Cahier de caisse" dans Paramètres, route /journal dans App.tsx
 - [x] Traductions i18n FR/EN inline dans tous les éléments
 - [x] 111 tests passés (0 erreur TypeScript)
+
+### Bug : Transcription vocale "Invalid transcription response"
+- [x] Diagnostiqué : validation trop stricte du format de réponse Whisper (champ `text` absent ou format différent)
+- [x] Corrigé : normalisation de la réponse pour accepter plain text, verbose_json et json
+- [x] Champs manquants complétés automatiquement (task, language, duration, segments)
+- [x] Erreur de parsing JSON gérée proprement avec message détaillé

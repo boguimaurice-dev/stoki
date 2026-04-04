@@ -171,14 +171,34 @@ export async function transcribeAudio(
     }
 
     // Step 5: Parse and return the transcription result
-    const whisperResponse = await response.json() as WhisperResponse;
-    
-    // Validate response structure
-    if (!whisperResponse.text || typeof whisperResponse.text !== 'string') {
+    let whisperResponse: WhisperResponse;
+    try {
+      const raw = await response.json();
+      // The API may return plain text or verbose_json — normalise both
+      if (typeof raw === "string") {
+        // Plain text format
+        whisperResponse = { task: "transcribe", language: options.language ?? "fr", duration: 0, text: raw, segments: [] };
+      } else if (raw && typeof raw.text === "string") {
+        // verbose_json or json format
+        whisperResponse = raw as WhisperResponse;
+        // Ensure required fields exist
+        if (!whisperResponse.task) whisperResponse.task = "transcribe";
+        if (!whisperResponse.language) whisperResponse.language = options.language ?? "fr";
+        if (!whisperResponse.duration) whisperResponse.duration = 0;
+        if (!whisperResponse.segments) whisperResponse.segments = [];
+      } else {
+        // Unexpected format — log and return error with details
+        return {
+          error: "Invalid transcription response",
+          code: "SERVICE_ERROR",
+          details: `Unexpected response format: ${JSON.stringify(raw).substring(0, 200)}`
+        };
+      }
+    } catch (parseErr) {
       return {
-        error: "Invalid transcription response",
+        error: "Failed to parse transcription response",
         code: "SERVICE_ERROR",
-        details: "Transcription service returned an invalid response format"
+        details: parseErr instanceof Error ? parseErr.message : "JSON parse error"
       };
     }
 
