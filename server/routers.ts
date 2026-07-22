@@ -8,6 +8,7 @@ import { TRPCError } from "@trpc/server";
 import { aiRouter } from "./routers/ai";
 import { notifyOwner } from "./_core/notification";
 import { generateWeeklyReports } from "./weeklyReport";
+import { sendAlertEmail, sendWeeklyReportEmail } from "./email";
 
 export const appRouter = router({
   system: systemRouter,
@@ -180,6 +181,20 @@ export const appRouter = router({
             message,
             isRead: 0,
           });
+
+          // Envoyer un email d'alerte si l'utilisateur a un email
+          if (ctx.user.email) {
+            await sendAlertEmail({
+              userEmail: ctx.user.email,
+              userName: ctx.user.name || "User",
+              productName: product.name,
+              currentQuantity: newQuantity,
+              alertThreshold: product.alertThreshold,
+              unit: product.unit || "pièce",
+              alertType: type,
+              language: ctx.user.language || "fr",
+            }).catch(err => console.error("[Email] Erreur envoi alerte:", err));
+          }
         }
 
         return { success: true, newQuantity };
@@ -592,6 +607,18 @@ export const appRouter = router({
       }
 
       await db.createNotification({ userId: ctx.user.id, type: "system", title, message });
+
+      // Envoyer un email du rapport si l'utilisateur a un email
+      if (ctx.user.email) {
+        await sendWeeklyReportEmail(
+          ctx.user.email,
+          ctx.user.name || "User",
+          movementCount,
+          alertCount,
+          productCount,
+          ctx.user.language || "fr"
+        ).catch(err => console.error("[Email] Erreur envoi rapport:", err));
+      }
 
       // Sauvegarder le rapport dans l'historique
       const now = new Date();

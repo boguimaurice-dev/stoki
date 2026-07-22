@@ -268,3 +268,12 @@
 - [x] Tester l'affichage des décimales dans tous les composants
 - [x] Exécuter pnpm test pour vérifier aucune régression (110/111 tests passés)
 - [x] Créer checkpoint final avec support décimales + Kg par défaut
+
+### Alertes par Email
+- [x] Ajouter colonne `email` à la table `users` (déjà existante)
+- [x] Backend : procédure tRPC pour envoyer email d'alerte rupture/stock bas
+- [x] Backend : intégration avec service email (Resend installé)
+- [x] Trigger automatique : envoyer email lors de rupture ou seuil critique
+- [x] Template email bilingue (FR/EN) avec détails produit
+- [x] Envoi d'email lors de rapport hebdomadaire et manuel
+- [x] Tester l'envoi d'email (4/4 tests passés, RESEND_API_KEY configurée)

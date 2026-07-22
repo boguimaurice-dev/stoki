@@ -9,6 +9,7 @@ import { getDb } from "./db";
 import { users, stockMovements, products } from "../drizzle/schema";
 import { eq, gte, and, sql } from "drizzle-orm";
 import { notifyOwner } from "./_core/notification";
+import { sendWeeklyReportEmail } from "./email";
 
 /**
  * Génère et enregistre les notifications de rapport hebdomadaire pour tous les utilisateurs.
@@ -23,7 +24,7 @@ export async function generateWeeklyReports(): Promise<void> {
   }
 
   // Récupérer tous les utilisateurs
-  const allUsers = await database.select({ id: users.id, name: users.name, language: users.language }).from(users);
+  const allUsers = await database.select({ id: users.id, name: users.name, email: users.email, language: users.language }).from(users);
 
   if (allUsers.length === 0) {
     console.log("[WeeklyReport] Aucun utilisateur trouvé.");
@@ -98,6 +99,18 @@ export async function generateWeeklyReports(): Promise<void> {
         title,
         message,
       });
+
+      // Envoyer un email si l'utilisateur a un email
+      if (user.email) {
+        await sendWeeklyReportEmail(
+          user.email,
+          user.name || "User",
+          movementCount,
+          alertCount,
+          productCount,
+          user.language || "fr"
+        ).catch(err => console.error(`[Email] Erreur envoi rapport pour user ${user.id}:`, err));
+      }
 
       // Sauvegarder le rapport dans l'historique
       const now = new Date();
