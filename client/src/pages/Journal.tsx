@@ -387,11 +387,11 @@ export default function Journal() {
                             </Badge>
                           </td>
                           <td className="px-3 py-2 text-muted-foreground">{sourceLabels[e.source ?? ""]?.[language] ?? (e.source ?? "—")}</td>
-                          <td className="px-3 py-2 text-right font-mono">{e.quantity} {e.productUnit}</td>
+                          <td className="px-3 py-2 text-right font-mono">{Number(e.quantity).toFixed(2)} {e.productUnit}</td>
                           <td className="px-3 py-2 text-right font-mono">{e.unitPrice ? Number(e.unitPrice).toLocaleString("fr-FR") : "—"}</td>
                           <td className="px-3 py-2 text-right font-mono font-medium">{e.totalValue ? Number(e.totalValue).toLocaleString("fr-FR") + " F" : "—"}</td>
-                          <td className="px-3 py-2 text-right text-muted-foreground">{e.balanceBefore}</td>
-                          <td className="px-3 py-2 text-right font-medium">{e.balanceAfter}</td>
+                          <td className="px-3 py-2 text-right text-muted-foreground">{Number(e.balanceBefore).toFixed(2)}</td>
+                          <td className="px-3 py-2 text-right font-medium">{Number(e.balanceAfter).toFixed(2)}</td>
                           <td className="px-3 py-2 text-muted-foreground max-w-[120px] truncate">{e.note ?? "—"}</td>
                         </tr>
                       ))}

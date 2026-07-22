@@ -326,7 +326,7 @@ export default function InventaireRapide() {
                       </div>
                       <div className="flex items-center gap-2 mt-0.5">
                         <span className="text-xs text-muted-foreground">
-                          {t("quickInventoryPrevQty")}: {row.originalQty}
+                          {t("quickInventoryPrevQty")}: {Number(row.originalQty).toFixed(2)}
                           {row.unit && (
                             <span className="ml-1 text-xs font-semibold text-primary bg-primary/10 px-1 py-0.5 rounded">{row.unit}</span>
                           )}
@@ -339,7 +339,7 @@ export default function InventaireRapide() {
                               ? <TrendingUp className="w-3 h-3" />
                               : <TrendingDown className="w-3 h-3" />
                             }
-                            {diff > 0 ? "+" : ""}{diff}
+                            {diff > 0 ? "+" : ""}{Number(diff).toFixed(2)}
                           </span>
                         )}
                       </div>
@@ -356,15 +356,16 @@ export default function InventaireRapide() {
 
                       <Input
                         type="number"
-                        value={row.currentQty}
+                        value={Number(row.currentQty).toFixed(2)}
                         onChange={(e) => {
-                          const val = parseInt(e.target.value);
+                          const val = parseFloat(e.target.value);
                           if (!isNaN(val)) updateQty(row.id, val);
                         }}
                         className={`w-16 h-9 text-center font-bold text-base rounded-lg border-2 p-0 ${
                           row.isDirty ? "border-primary text-primary" : "border-border"
                         }`}
                         min={0}
+                        step="0.01"
                       />
 
                       <button

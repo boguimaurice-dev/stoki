@@ -198,7 +198,7 @@ export default function Dashboard() {
                   <p className="font-medium truncate">{product.name}</p>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <p className="text-sm text-muted-foreground">
-                      {t("quantity")}: <span className="font-semibold text-foreground">{product.quantity}</span>
+                      {t("quantity")}: <span className="font-semibold text-foreground">{Number(product.quantity).toFixed(2)}</span>
                       {product.unit && (
                         <span className="ml-1 text-xs font-semibold text-primary bg-primary/10 px-1.5 py-0.5 rounded">{product.unit}</span>
                       )}
@@ -242,11 +242,11 @@ export default function Dashboard() {
                   <p className="font-medium truncate">{product.name}</p>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <p className="text-sm text-muted-foreground">
-                      {t("quantity")}: <span className="font-semibold text-foreground">{product.quantity}</span>
+                      {t("quantity")}: <span className="font-semibold text-foreground">{Number(product.quantity).toFixed(2)}</span>
                       {product.unit && (
                         <span className="ml-1 text-xs font-semibold text-orange-600 bg-orange-100 px-1.5 py-0.5 rounded">{product.unit}</span>
                       )}
-                      {" / "}{t("alertThreshold")}: {product.alertThreshold}
+                      {" / "}{t("alertThreshold")}: {Number(product.alertThreshold).toFixed(2)}
                     </p>
                     <ForecastBadge forecast={forecastMap.get(product.id)} t={t} language={language} />
                   </div>
@@ -291,7 +291,7 @@ export default function Dashboard() {
                   <p className="font-medium truncate">{product.name}</p>
                   <div className="flex items-center gap-2 mt-0.5 flex-wrap">
                     <p className="text-sm text-muted-foreground">
-                      {t("quantity")}: <span className="font-semibold text-foreground">{product.quantity}</span>
+                      {t("quantity")}: <span className="font-semibold text-foreground">{Number(product.quantity).toFixed(2)}</span>
                       {product.unit && (
                         <span className="ml-1 text-xs font-semibold text-green-700 bg-green-100 px-1.5 py-0.5 rounded">{product.unit}</span>
                       )}

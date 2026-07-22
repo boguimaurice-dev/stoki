@@ -41,8 +41,8 @@ const UNIT_SHORT: Record<string, string> = {
 
 const productSchema = z.object({
   name: z.string().min(1, "Le nom est requis").max(255),
-  quantity: z.number().int().min(0),
-  alertThreshold: z.number().int().min(0),
+  quantity: z.number().min(0),
+  alertThreshold: z.number().min(0),
   unit: z.string().min(1).max(50),
   purchasePrice: z.string().optional(),
   salePrice: z.string().optional(),
@@ -84,7 +84,7 @@ export default function ProductForm() {
       name: "",
       quantity: 0,
       alertThreshold: 5,
-      unit: "pièce",
+      unit: "kg",
       purchasePrice: "",
       salePrice: "",
     },
@@ -94,12 +94,12 @@ export default function ProductForm() {
 
   useEffect(() => {
     if (product) {
-      const unitIsKnown = ALL_UNITS.includes(product.unit || "pièce");
+      const unitIsKnown = ALL_UNITS.includes(product.unit || "kg");
       reset({
         name: product.name,
         quantity: product.quantity,
         alertThreshold: product.alertThreshold,
-        unit: unitIsKnown ? (product.unit || "pièce") : "autre",
+        unit: unitIsKnown ? (product.unit || "kg") : "autre",
         purchasePrice: product.purchasePrice || "",
         salePrice: product.salePrice || "",
       });
@@ -251,6 +251,7 @@ export default function ProductForm() {
                   {...register("quantity", { valueAsNumber: true })}
                   className="h-12 text-base"
                   min={0}
+                  step="0.01"
                 />
                 {errors.quantity && (
                   <p className="text-sm text-destructive">{errors.quantity.message}</p>
@@ -270,6 +271,7 @@ export default function ProductForm() {
                   {...register("alertThreshold", { valueAsNumber: true })}
                   className="h-12 text-base"
                   min={0}
+                  step="0.01"
                 />
                 {errors.alertThreshold && (
                   <p className="text-sm text-destructive">{errors.alertThreshold.message}</p>

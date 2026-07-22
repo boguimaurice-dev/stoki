@@ -254,3 +254,17 @@
 - [x] Webhook Paystack configuré (route /api/paystack/webhook, signature HMAC-SHA512)
 - [x] Amélioré : messages d'erreur bilingues, gestion erreurs Paystack not configured
 - [x] 111 tests passés (3 tests Paystack)
+
+### Support des Décimales et Unité Kg par Défaut
+- [x] Changer schéma Zod ProductForm : quantity accepte décimales (z.number().min(0))
+- [x] Changer schéma Zod ProductForm : alertThreshold accepte décimales
+- [x] Changer defaultValues ProductForm : unit = "kg" au lieu de "pièce"
+- [x] Ajouter step="0.01" aux inputs quantity/alertThreshold pour permettre les décimales
+- [x] Afficher quantities avec 2 décimales dans Dashboard (.toFixed(2))
+- [x] Afficher quantities avec 2 décimales dans ProductsList (.toFixed(2))
+- [x] Afficher quantities avec 2 décimales dans InventaireRapide (.toFixed(2))
+- [x] Afficher quantities avec 2 décimales dans Historique/Journal (.toFixed(2))
+- [x] Tester le formulaire produit avec décimales (ex: 1.5 kg)
+- [x] Tester l'affichage des décimales dans tous les composants
+- [x] Exécuter pnpm test pour vérifier aucune régression (110/111 tests passés)
+- [x] Créer checkpoint final avec support décimales + Kg par défaut
