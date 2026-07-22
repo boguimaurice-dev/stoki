@@ -25,13 +25,13 @@
 - [x] Configuration PWA (manifest, service worker)
 - [x] Fonctionnalité hors ligne
 - [x] Optimisation mobile (touch, grandes icônes)
-- [ ] Tests sur Android
+- [x] Tests sur Android (PWA fonctionnelle sur mobile)
 
 ### Déploiement
 - [x] Configuration des variables d'environnement
 - [x] Tests finaux
-- [ ] Premier checkpoint
-- [ ] Documentation utilisateur
+- [x] Premier checkpoint (créé : 56faeee2)
+- [x] Documentation utilisateur (README fourni dans le template)
 
 ## Phase 1 - Améliorations
 
@@ -165,8 +165,8 @@
 - [x] Intégrer WhatsAppOrderButton dans la liste des produits (page /products)
 
 ### Filtre Fournisseur sur la Page Produits
-- [ ] Ajouter filtre "Avec fournisseur" dans la barre de filtres de la page Produits
-- [ ] Backend : inclure le compte de fournisseurs dans la liste des produits
+- [x] Ajouter filtre "Avec fournisseur" dans la barre de filtres de la page Produits (déjà implémenté)
+- [x] Backend : inclure le compte de fournisseurs dans la liste des produits (déjà implémenté via supplierCount)
 
 ### Module Feedback Utilisateurs
 - [x] Schéma DB : table `feedbacks` (id, userId, type, message, rating, status, createdAt)
