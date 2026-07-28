@@ -277,3 +277,12 @@
 - [x] Template email bilingue (FR/EN) avec détails produit
 - [x] Envoi d'email lors de rapport hebdomadaire et manuel
 - [x] Tester l'envoi d'email (4/4 tests passés, RESEND_API_KEY configurée)
+
+### Création Rapide de Fournisseur depuis Modal WhatsApp
+- [x] Ajouter formulaire inline dans WhatsAppOrderButton pour créer fournisseur
+- [x] Champs: nom, téléphone, email (optionnel), adresse (optionnel)
+- [x] Bouton "Créer et sélectionner" qui crée le fournisseur et le sélectionne
+- [x] Lier automatiquement le fournisseur au produit
+- [x] Marquer comme fournisseur préféré
+- [x] Afficher le nouveau fournisseur dans la liste après création
+- [x] Tester la création et la sélection automatique (115/115 tests passés)
