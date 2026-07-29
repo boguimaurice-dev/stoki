@@ -7,6 +7,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Minus, Search, Edit, Trash2, Download } from "lucide-react";
 import WhatsAppOrderButton from "@/components/WhatsAppOrderButton";
+import ProductSupplierManager from "@/components/ProductSupplierManager";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
 import * as XLSX from "xlsx";
@@ -277,6 +278,11 @@ export default function Products() {
                       <Plus className="w-4 h-4 mr-2" />
                       +1
                     </Button>
+                    <ProductSupplierManager
+                      productId={product.id}
+                      productName={product.name}
+                      onSupplierCountChange={() => utils.products.list.invalidate()}
+                    />
                     <WhatsAppOrderButton
                       productId={product.id}
                       productName={product.name}

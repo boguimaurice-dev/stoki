@@ -286,3 +286,12 @@
 - [x] Marquer comme fournisseur préféré
 - [x] Afficher le nouveau fournisseur dans la liste après création
 - [x] Tester la création et la sélection automatique (115/115 tests passés)
+
+### Liaison Produit-Fournisseur sur la Page Produits
+- [x] Ajouter colonne "Fournisseurs" dans le tableau des produits
+- [x] Afficher les fournisseurs liés à chaque produit (avec icône + nombre)
+- [x] Ajouter un bouton "Gérer fournisseurs" pour chaque produit
+- [x] Modal pour sélectionner/lier les fournisseurs existants au produit
+- [x] Pouvoir marquer un fournisseur comme préféré
+- [x] Pouvoir retirer un fournisseur du produit
+- [x] Tester la liaison et la sélection des fournisseurs (115/115 tests passés)
