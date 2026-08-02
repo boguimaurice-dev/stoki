@@ -295,3 +295,12 @@
 - [x] Pouvoir marquer un fournisseur comme préféré
 - [x] Pouvoir retirer un fournisseur du produit
 - [x] Tester la liaison et la sélection des fournisseurs (115/115 tests passés)
+
+### Intégration des Contacts Téléphone
+- [x] Créer un hook useContactsAPI pour accéder aux contacts du téléphone
+- [x] Ajouter bouton "Importer depuis contacts" dans le formulaire fournisseur
+- [x] Afficher une liste des contacts disponibles
+- [x] Pré-remplir nom et téléphone depuis le contact sélectionné
+- [x] Gérer les permissions de contacts (demander à l'utilisateur)
+- [ ] Tester sur mobile (Android/iOS)
+- [x] Fallback gracieux si l'API n'est pas disponible (bouton désactivé)

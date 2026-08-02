@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Badge } from "@/components/ui/badge";
 import { Loader2, Plus, Phone, Mail, MapPin, FileText, Pencil, Trash2, Star, Users } from "lucide-react";
 import { toast } from "sonner";
+import ContactsImporter from "@/components/ContactsImporter";
 
 type SupplierForm = {
   name: string;
@@ -43,6 +44,15 @@ export default function Suppliers() {
     setEditingId(null);
     setForm(emptyForm);
     setShowForm(true);
+  };
+
+  const handleContactSelected = (contact: { name: string; phone?: string; email?: string }) => {
+    setForm(f => ({
+      ...f,
+      name: contact.name || f.name,
+      phone: contact.phone || f.phone,
+      email: contact.email || f.email,
+    }));
   };
 
   const openEdit = (s: typeof suppliers[0]) => {
@@ -96,10 +106,13 @@ export default function Suppliers() {
           </h1>
           <p className="text-sm text-muted-foreground mt-1">{suppliers.length} fournisseur{suppliers.length !== 1 ? "s" : ""}</p>
         </div>
-        <Button onClick={openCreate} className="h-11 gap-2">
-          <Plus className="w-4 h-4" />
-          {t("addSupplier")}
-        </Button>
+        <div className="flex gap-2">
+          <Button onClick={openCreate} className="h-11 gap-2">
+            <Plus className="w-4 h-4" />
+            {t("add")}
+          </Button>
+          <ContactsImporter onContactSelected={handleContactSelected} />
+        </div>
       </div>
 
       {/* Recherche */}
@@ -176,6 +189,12 @@ export default function Suppliers() {
             <DialogTitle>{editingId ? t("editSupplier") : t("addSupplier")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 py-2">
+            {/* Bouton importer contact dans le formulaire */}
+            {showForm && !editingId && (
+              <div className="pb-2 border-b">
+                <ContactsImporter onContactSelected={handleContactSelected} />
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>{t("supplierName")} *</Label>
               <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Ex: Grossiste Abidjan" className="h-11" />
