@@ -122,9 +122,10 @@ export default function MobileNav() {
             {/* Bouton Plus */}
             <button
               onClick={() => setShowMore(v => !v)}
-              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors ${
+              className={`flex flex-col items-center gap-1 px-3 py-2 rounded-lg transition-colors z-50 ${
                 isMoreActive || showMore ? "text-primary bg-primary/10" : "text-muted-foreground hover:text-foreground"
               }`}
+              title="Plus d'options"
             >
               {showMore ? <X className="w-6 h-6" /> : <MoreHorizontal className="w-6 h-6" />}
               <span className="text-xs font-medium">Plus</span>

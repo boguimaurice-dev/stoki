@@ -314,3 +314,7 @@
 - [x] Sauvegarder les brouillons de commande (en mémoire)
 - [x] Afficher l'historique des commandes envoyées (via notifications)
 - [x] Tester le flux complet de commande groupée (115/115 tests passés)
+
+### Correction Bug - Bouton Plus sur Mobile
+- [x] Corriger l'affichage du bouton "Plus" sur mobile (z-index et title)
+- [x] Tester sur mobile (115/115 tests passés)
