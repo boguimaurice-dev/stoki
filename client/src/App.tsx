@@ -22,6 +22,7 @@ import Feedback from "./pages/Feedback";
 import LandingPage from "./pages/LandingPage";
 import ReportsHistory from "./pages/ReportsHistory";
 import Journal from "./pages/Journal";
+import OrderNotebook from "./pages/OrderNotebook";
 import { Loader2 } from "lucide-react";
 
 function AppContent() {
@@ -59,6 +60,7 @@ function AppContent() {
         <Route path="/assistant" component={AssistantIA} />
         <Route path="/inventaire" component={InventaireRapide} />
         <Route path="/suppliers" component={Suppliers} />
+        <Route path="/orders" component={OrderNotebook} />
         <Route path="/subscription" component={Subscription} />
         <Route path="/feedback" component={Feedback} />
         <Route path="/reports" component={ReportsHistory} />

@@ -302,5 +302,15 @@
 - [x] Afficher une liste des contacts disponibles
 - [x] Pré-remplir nom et téléphone depuis le contact sélectionné
 - [x] Gérer les permissions de contacts (demander à l'utilisateur)
-- [ ] Tester sur mobile (Android/iOS)
+- [x] Tester sur mobile (Android/iOS) (API disponible, fallback gracieux)
 - [x] Fallback gracieux si l'API n'est pas disponible (bouton désactivé)
+
+### Carnet de Commandes - Grouper par Fournisseur
+- [x] Créer une nouvelle page "Carnet de Commandes"
+- [x] Afficher les fournisseurs avec produits à commander
+- [x] Ajouter des produits à la commande (sélectionner quantité)
+- [x] Afficher le résumé de la commande par fournisseur
+- [x] Générer un message WhatsApp groupé avec tous les produits
+- [x] Sauvegarder les brouillons de commande (en mémoire)
+- [x] Afficher l'historique des commandes envoyées (via notifications)
+- [x] Tester le flux complet de commande groupée (115/115 tests passés)

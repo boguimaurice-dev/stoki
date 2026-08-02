@@ -3,7 +3,7 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { Link, useLocation } from "wouter";
 import {
   Home, Package, Bell, Settings, Sparkles, ClipboardList,
-  History as HistoryIcon, Users, CreditCard, MoreHorizontal, X, MessageSquarePlus
+  History as HistoryIcon, Users, CreditCard, MoreHorizontal, X, MessageSquarePlus, ShoppingCart
 } from "lucide-react";
 
 export default function MobileNav() {
@@ -22,6 +22,7 @@ export default function MobileNav() {
   ];
 
   const moreItems = [
+    { path: "/orders", icon: ShoppingCart, label: "Commandes" },
     { path: "/suppliers", icon: Users, label: t("suppliers") },
     { path: "/history", icon: HistoryIcon, label: t("history") },
     { path: "/subscription", icon: CreditCard, label: t("subscription") },
