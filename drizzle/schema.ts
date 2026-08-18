@@ -182,3 +182,80 @@ export const journalEntries = mysqlTable("journalEntries", {
 
 export type JournalEntry = typeof journalEntries.$inferSelect;
 export type InsertJournalEntry = typeof journalEntries.$inferInsert;
+
+
+/**
+ * Poultry Flocks table - Lots de volailles (pondeuses, poulets de chair, etc.)
+ */
+export const poultryFlocks = mysqlTable("poultryFlocks", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["layers", "broilers", "breeders", "local"]).notNull().default("layers"),
+  initialCount: int("initialCount").notNull(),
+  currentCount: int("currentCount").notNull(),
+  breed: varchar("breed", { length: 100 }),
+  birthDate: timestamp("birthDate"),
+  status: mysqlEnum("status", ["active", "sold", "closed"]).notNull().default("active"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PoultryFlock = typeof poultryFlocks.$inferSelect;
+export type InsertPoultryFlock = typeof poultryFlocks.$inferInsert;
+
+/**
+ * Egg Collections table - Suivi de la ponte quotidienne
+ */
+export const eggCollections = mysqlTable("eggCollections", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  flockId: int("flockId").notNull(),
+  collectionDate: timestamp("collectionDate").notNull(),
+  goodEggs: int("goodEggs").notNull().default(0),
+  brokenEggs: int("brokenEggs").notNull().default(0),
+  soldEggs: int("soldEggs").notNull().default(0),
+  unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type EggCollection = typeof eggCollections.$inferSelect;
+export type InsertEggCollection = typeof eggCollections.$inferInsert;
+
+/**
+ * Poultry Feeding table - Consommation d'aliments et provendes
+ */
+export const poultryFeeding = mysqlTable("poultryFeeding", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  flockId: int("flockId").notNull(),
+  feedingDate: timestamp("feedingDate").notNull(),
+  feedType: varchar("feedType", { length: 100 }).notNull(), // ex: Démarrage, Croissance, Ponte
+  quantityKg: decimal("quantityKg", { precision: 10, scale: 2 }).notNull(),
+  cost: decimal("cost", { precision: 12, scale: 2 }),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PoultryFeeding = typeof poultryFeeding.$inferSelect;
+export type InsertPoultryFeeding = typeof poultryFeeding.$inferInsert;
+
+/**
+ * Poultry Treatments table - Vaccinations et soins médicaux
+ */
+export const poultryTreatments = mysqlTable("poultryTreatments", {
+  id: int("id").autoincrement().primaryKey(),
+  userId: int("userId").notNull(),
+  flockId: int("flockId").notNull(),
+  treatmentDate: timestamp("treatmentDate").notNull(),
+  treatmentName: varchar("treatmentName", { length: 255 }).notNull(),
+  type: mysqlEnum("type", ["vaccine", "vitamin", "antibiotic", "dewormer"]).notNull().default("vaccine"),
+  dosage: varchar("dosage", { length: 100 }),
+  nextDueDate: timestamp("nextDueDate"),
+  notes: text("notes"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+
+export type PoultryTreatment = typeof poultryTreatments.$inferSelect;
+export type InsertPoultryTreatment = typeof poultryTreatments.$inferInsert;

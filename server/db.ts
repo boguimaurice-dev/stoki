@@ -1,6 +1,6 @@
 import { eq, and, desc, sql, gte } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/mysql2";
-import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback, reports, InsertReport, journalEntries, InsertJournalEntry } from "../drizzle/schema";
+import { InsertUser, users, products, Product, InsertProduct, stockMovements, InsertStockMovement, notifications, InsertNotification, suppliers, InsertSupplier, productSuppliers, InsertProductSupplier, subscriptions, InsertSubscription, feedbacks, InsertFeedback, reports, InsertReport, journalEntries, InsertJournalEntry, poultryFlocks, InsertPoultryFlock, eggCollections, InsertEggCollection, poultryFeeding, InsertPoultryFeeding, poultryTreatments, InsertPoultryTreatment } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
